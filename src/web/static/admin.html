@@ -4,6 +4,7 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>COVID-19 Tracer — Admin Command Center &amp; Live World Map</title>
+  <link rel="stylesheet" href="/static/vendor/leaflet.css" />
   <link rel="stylesheet" href="/static/styles.css" />
 </head>
 <body>
@@ -46,7 +47,7 @@
         <strong id="urgentText">New severe patient detected.</strong>
       </div>
       <div style="display:flex;gap:8px;">
-        <button id="urgentInspectBtn" class="btn btn-danger btn-sm">Zoom to Country &amp; View Data</button>
+        <button id="urgentInspectBtn" class="btn btn-danger btn-sm">Fly to Country &amp; View Data</button>
       </div>
     </div>
 
@@ -83,13 +84,13 @@
     <!-- Surveillance View -->
     <div id="surveillanceView">
       <div class="admin-map-layout">
-        <!-- Interactive Zoomable World Map -->
+        <!-- Real Interactive Slippy Map (Leaflet + Street/Satellite/Dark Tiles) -->
         <section class="map-shell">
           <div class="map-toolbar">
             <div>
-              <strong style="font-size: 1.02rem;">Interactive World Severity Map</strong>
+              <strong style="font-size: 1.02rem;">Live Global Surveillance Map</strong>
               <span id="zoomFocusBadge" style="color: var(--primary); font-size: 0.8rem; margin-left: 8px;">
-                Click any country to zoom &amp; view all patient data
+                Click any country or pin to zoom &amp; view all patient data
               </span>
             </div>
             <div class="map-legend">
@@ -97,34 +98,31 @@
               <span><span class="legend-dot" style="background: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span>Medium (Yellow)</span>
               <span><span class="legend-dot" style="background: #10b981;"></span>Low</span>
             </div>
-            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; align-items: center;">
+              <input
+                id="countrySearchInput"
+                list="countryDatalist"
+                placeholder="Search country..."
+                style="background:#0c1425;border:1px solid var(--border);border-radius:7px;color:var(--text);padding:5px 9px;font-size:0.82rem;width:140px;"
+              />
+              <datalist id="countryDatalist"></datalist>
               <button class="btn btn-secondary btn-sm map-filter active" data-filter="ALL">All</button>
               <button class="btn btn-danger btn-sm map-filter" data-filter="SEVERE">Severe</button>
               <button class="btn btn-secondary btn-sm map-filter" data-filter="MEDIUM">Medium</button>
-              <button id="zoomInBtn" class="btn btn-secondary btn-sm" title="Zoom in">+</button>
-              <button id="zoomOutBtn" class="btn btn-secondary btn-sm" title="Zoom out">-</button>
-              <button id="zoomResetBtn" class="btn btn-secondary btn-sm">Reset</button>
+              <button id="zoomResetBtn" class="btn btn-secondary btn-sm">Reset World</button>
             </div>
           </div>
 
-          <div style="position: relative;">
-            <svg id="worldSvg" class="map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
-              <g id="mapViewport" class="map-viewport-animated">
-                <g id="countriesLayer"></g>
-                <g id="beaconsLayer"></g>
-              </g>
-            </svg>
-            <div id="mapTooltip" class="map-tooltip"></div>
-          </div>
+          <div id="liveLeafletMap" class="leaflet-map-canvas"></div>
         </section>
 
         <!-- Country Patient Data Inspector Panel -->
         <aside class="country-panel">
           <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
             <div>
-              <h3 id="panelTitle" style="font-size: 1.08rem;">Global Patient Overview</h3>
+              <h3 id="panelTitle" style="font-size: 1.08rem;">Global Patient Inspector</h3>
               <div id="panelSubtitle" style="font-size: 0.8rem; color: var(--muted);">
-                Click any country on the map to zoom in and inspect all patient records.
+                Click any country on the map to fly in and inspect all patient records.
               </div>
             </div>
             <button id="clearCountryBtn" class="btn btn-secondary btn-sm" style="display:none;">Show All</button>
@@ -144,7 +142,7 @@
           <div>
             <h2 style="font-size: 1.2rem;">All Patient Submissions &amp; Triage Queue</h2>
             <p style="font-size: 0.84rem; color: var(--muted);">
-              Click any row's <strong>Zoom</strong> button to focus the world map on that patient's country.
+              Click any row's <strong>Locate</strong> button to fly the live map to that patient's country.
             </p>
           </div>
           <div style="display: flex; gap: 8px; flex-wrap: wrap;">
@@ -195,8 +193,9 @@
 
   <div id="liveToast" class="toast-banner"></div>
 
+  <script src="/static/vendor/leaflet.js"></script>
   <script>
-    let geoFeatures = [];
+    let geoJsonData = null;
     let mapState = { countries: {}, hotspots: [], totals: {} };
     let allAlerts = [];
     let activeMapFilter = "ALL";
@@ -207,12 +206,11 @@
     let lastMaxAlertId = 0;
     let latestUrgentAlert = null;
 
-    // SVG Pan & Zoom state
-    let zoomScale = 1.0;
-    let panX = 0;
-    let panY = 0;
-    let isDragging = false;
-    let dragStart = { x: 0, y: 0 };
+    // Leaflet layers
+    let leafletMap = null;
+    let countriesGeoLayer = null;
+    let beaconsLayerGroup = null;
+    const countryLayerByIso = {};
 
     function escapeHtml(val) {
       return String(val ?? "")
@@ -243,28 +241,6 @@
       } catch (_) {}
     }
 
-    function projectLonLat(lon, lat) {
-      const x = ((lon + 180) / 360) * 1000;
-      const y = ((90 - lat) / 180) * 500;
-      return [x, y];
-    }
-
-    function ringToPath(ring) {
-      return ring
-        .map((pt, idx) => {
-          const [x, y] = projectLonLat(pt[0], pt[1]);
-          return `${idx === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`;
-        })
-        .join(" ") + " Z";
-    }
-
-    function geometryToPath(geom) {
-      if (!geom) return "";
-      if (geom.type === "Polygon") return geom.coordinates.map(ringToPath).join(" ");
-      if (geom.type === "MultiPolygon") return geom.coordinates.map((p) => p.map(ringToPath).join(" ")).join(" ");
-      return "";
-    }
-
     function tierPill(tier) {
       const cls =
         tier === "CRITICAL" ? "pill-critical" :
@@ -273,101 +249,170 @@
       return `<span class="pill ${cls}">${tier}</span>`;
     }
 
-    function countryFillColor(iso) {
+    function initLeafletMap() {
+      leafletMap = L.map("liveLeafletMap", {
+        center: [20, 10],
+        zoom: 2,
+        minZoom: 2,
+        maxZoom: 14,
+        worldCopyJump: true,
+      });
+
+      const streetLayer = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          subdomains: "abcd",
+          maxZoom: 19,
+        }
+      );
+
+      const osmStandard = L.tileLayer(
+        "https://tile.openstreetmap.org/{z}/{x}/{y}.png",
+        {
+          attribution: "&copy; OpenStreetMap contributors",
+          maxZoom: 19,
+        }
+      );
+
+      const satelliteLayer = L.tileLayer(
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
+        {
+          attribution: "&copy; Esri World Imagery",
+          maxZoom: 18,
+        }
+      );
+
+      const darkLayer = L.tileLayer(
+        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        {
+          attribution: "&copy; OpenStreetMap &copy; CARTO",
+          subdomains: "abcd",
+          maxZoom: 19,
+        }
+      );
+
+      // Default to Google-Maps-like Street view, with instant switcher for Satellite, OSM, and Dark
+      streetLayer.addTo(leafletMap);
+      L.control
+        .layers(
+          {
+            "Street Map (Google-style)": streetLayer,
+            "OpenStreetMap": osmStandard,
+            "Satellite Imagery": satelliteLayer,
+            "Dark Command": darkLayer,
+          },
+          {},
+          { position: "topright", collapsed: false }
+        )
+        .addTo(leafletMap);
+
+      beaconsLayerGroup = L.layerGroup().addTo(leafletMap);
+    }
+
+    function styleForCountry(iso) {
       const info = mapState.countries[iso];
-      if (!info) return "#16233b";
+      const isSelected = selectedIso === iso;
+      if (!info) {
+        return {
+          fillColor: "#334155",
+          fillOpacity: 0.14,
+          color: isSelected ? "#38bdf8" : "#64748b",
+          weight: isSelected ? 2.5 : 0.7,
+        };
+      }
+
       const sev = info.severity_color;
+      let fillColor = "#10b981";
+      let fillOpacity = 0.22;
 
       if (activeMapFilter === "SEVERE") {
-        if (sev === "RED") return "#dc2626";
-        if (sev === "RED_BASELINE") return "#7f1d1d";
-        return "#131e33";
-      }
-      if (activeMapFilter === "MEDIUM") {
-        if (sev === "YELLOW") return "#d97706";
-        if (sev === "YELLOW_BASELINE") return "#78350f";
-        return "#131e33";
+        if (sev === "RED") {
+          fillColor = "#ef4444";
+          fillOpacity = 0.52;
+        } else if (sev === "RED_BASELINE") {
+          fillColor = "#dc2626";
+          fillOpacity = 0.28;
+        } else {
+          fillColor = "#334155";
+          fillOpacity = 0.06;
+        }
+      } else if (activeMapFilter === "MEDIUM") {
+        if (sev === "YELLOW") {
+          fillColor = "#f59e0b";
+          fillOpacity = 0.50;
+        } else if (sev === "YELLOW_BASELINE") {
+          fillColor = "#d97706";
+          fillOpacity = 0.26;
+        } else {
+          fillColor = "#334155";
+          fillOpacity = 0.06;
+        }
+      } else {
+        if (sev === "RED") {
+          fillColor = "#ef4444";
+          fillOpacity = 0.48;
+        } else if (sev === "RED_BASELINE") {
+          fillColor = "#b91c1c";
+          fillOpacity = 0.24;
+        } else if (sev === "YELLOW") {
+          fillColor = "#f59e0b";
+          fillOpacity = 0.44;
+        } else if (sev === "YELLOW_BASELINE") {
+          fillColor = "#d97706";
+          fillOpacity = 0.22;
+        } else {
+          fillColor = "#10b981";
+          fillOpacity = 0.18;
+        }
       }
 
-      if (sev === "RED") return "#dc2626";
-      if (sev === "RED_BASELINE") return "#991b1b";
-      if (sev === "YELLOW") return "#d97706";
-      if (sev === "YELLOW_BASELINE") return "#92400e";
-      return "#065f46";
-    }
-
-    function applyViewportTransform(animate = true) {
-      const vp = document.getElementById("mapViewport");
-      if (animate) {
-        vp.classList.add("map-viewport-animated");
-      } else {
-        vp.classList.remove("map-viewport-animated");
-      }
-      vp.setAttribute("transform", `translate(${panX.toFixed(1)}, ${panY.toFixed(1)}) scale(${zoomScale.toFixed(3)})`);
-      const badge = document.getElementById("zoomFocusBadge");
-      if (selectedIso) {
-        badge.textContent = `Focused: ${selectedCountryName || selectedIso} (${selectedIso}) • ${zoomScale.toFixed(1)}x zoom`;
-      } else {
-        badge.textContent = `Click any country to zoom in & view all patient data (${zoomScale.toFixed(1)}x)`;
-      }
-    }
-
-    function zoomToPoint(cx, cy, scale) {
-      zoomScale = Math.max(1.0, Math.min(5.0, scale));
-      if (zoomScale <= 1.01) {
-        zoomScale = 1.0;
-        panX = 0;
-        panY = 0;
-      } else {
-        panX = 500 - cx * zoomScale;
-        panY = 250 - cy * zoomScale;
-        // Clamp pan so map stays inside viewport bounds
-        panX = Math.min(0, Math.max(1000 * (1 - zoomScale), panX));
-        panY = Math.min(0, Math.max(500 * (1 - zoomScale), panY));
-      }
-      applyViewportTransform(true);
+      return {
+        fillColor,
+        fillOpacity,
+        color: isSelected ? "#0ea5e9" : "#475569",
+        weight: isSelected ? 2.8 : 0.8,
+      };
     }
 
     function resetMapZoom() {
       selectedIso = null;
       selectedCountryName = null;
-      zoomScale = 1.0;
-      panX = 0;
-      panY = 0;
-      applyViewportTransform(true);
+      document.getElementById("zoomFocusBadge").textContent =
+        "Click any country or pin to zoom & view all patient data";
+      if (leafletMap) {
+        leafletMap.flyTo([20, 10], 2, { duration: 0.75 });
+      }
       renderMap();
       renderCountryPanel();
       renderAlerts();
     }
 
     function selectAndZoomCountry(iso, fallbackLon = null, fallbackLat = null) {
-      if (selectedIso === iso && zoomScale > 1.2) {
+      if (selectedIso === iso && leafletMap.getZoom() > 3) {
         resetMapZoom();
         return;
       }
       selectedIso = iso;
       const info = mapState.countries[iso];
-      const feat = geoFeatures.find((f) => f.id === iso);
-      selectedCountryName = info ? info.name : (feat?.properties?.name || iso);
+      const layer = countryLayerByIso[iso];
+      selectedCountryName = info
+        ? info.name
+        : layer?.feature?.properties?.name || iso;
 
-      const pathEl = document.querySelector(`path[data-iso="${iso}"]`);
-      if (pathEl) {
-        const bbox = pathEl.getBBox();
-        // Guard against antimeridian-wrapping countries (like RUS/FJI) whose bbox spans nearly full width
-        if (bbox.width > 0 && bbox.width < 650 && bbox.height > 0) {
-          const cx = bbox.x + bbox.width / 2;
-          const cy = bbox.y + bbox.height / 2;
-          const targetScale = Math.max(2.2, Math.min(4.8, Math.min(620 / bbox.width, 320 / bbox.height)));
-          zoomToPoint(cx, cy, targetScale);
-        } else if (fallbackLon !== null && fallbackLat !== null) {
-          const [cx, cy] = projectLonLat(fallbackLon, fallbackLat);
-          zoomToPoint(cx, cy, 2.5);
-        } else {
-          zoomToPoint(680, 120, 2.2);
-        }
-      } else if (fallbackLon !== null && fallbackLat !== null) {
-        const [cx, cy] = projectLonLat(fallbackLon, fallbackLat);
-        zoomToPoint(cx, cy, 3.0);
+      document.getElementById("zoomFocusBadge").textContent =
+        `Focused: ${selectedCountryName} (${iso})`;
+
+      if (layer && iso !== "RUS") {
+        leafletMap.flyToBounds(layer.getBounds(), {
+          padding: [28, 28],
+          maxZoom: 6,
+          duration: 0.85,
+        });
+      } else if (fallbackLat !== null && fallbackLon !== null) {
+        leafletMap.flyTo([fallbackLat, fallbackLon], 5, { duration: 0.85 });
+      } else if (layer) {
+        leafletMap.flyTo([60, 95], 3, { duration: 0.85 });
       }
 
       renderMap();
@@ -376,99 +421,90 @@
     }
 
     function renderMap() {
-      const countriesLayer = document.getElementById("countriesLayer");
-      const beaconsLayer = document.getElementById("beaconsLayer");
-      const tooltip = document.getElementById("mapTooltip");
+      if (!leafletMap) return;
 
-      countriesLayer.innerHTML = "";
-      geoFeatures.forEach((feat) => {
-        const iso = feat.id;
-        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
-        path.setAttribute("d", geometryToPath(feat.geometry));
-        path.setAttribute("data-iso", iso);
-        path.setAttribute("class", "country-shape");
-        path.setAttribute("fill", countryFillColor(iso));
-        if (selectedIso === iso) {
-          path.setAttribute("stroke", "#38bdf8");
-          path.setAttribute("stroke-width", (1.6 / zoomScale).toFixed(2));
-        }
+      if (geoJsonData && !countriesGeoLayer) {
+        const datalist = document.getElementById("countryDatalist");
+        const options = [];
+        countriesGeoLayer = L.geoJSON(geoJsonData, {
+          style: (feat) => styleForCountry(feat.id),
+          onEachFeature: (feat, layer) => {
+            const iso = feat.id;
+            countryLayerByIso[iso] = layer;
+            const cname = mapState.countries[iso]?.name || feat.properties?.name || iso;
+            options.push(`<option value="${escapeHtml(cname)}" data-iso="${escapeHtml(iso)}"></option>`);
 
-        path.addEventListener("mousemove", (e) => {
-          const info = mapState.countries[iso];
-          const cname = info ? info.name : (feat.properties?.name || iso);
-          const cases = info ? info.total_cases.toLocaleString() : "N/A";
-          const newCases = info ? info.new_cases.toLocaleString() : "0";
-          const vax = info ? `${info.vaccination_pct}%` : "N/A";
-          const liveCrit = info ? info.live_critical + info.live_high : 0;
-          const liveMod = info ? info.live_moderate : 0;
+            layer.on("mouseover", () => {
+              layer.setStyle({ weight: 2.2, color: "#38bdf8" });
+              const info = mapState.countries[iso];
+              const dispName = info ? info.name : cname;
+              const cases = info ? info.total_cases.toLocaleString() : "N/A";
+              const newCases = info ? info.new_cases.toLocaleString() : "0";
+              const vax = info ? `${info.vaccination_pct}%` : "N/A";
+              const liveCrit = info ? info.live_critical + info.live_high : 0;
+              const liveMod = info ? info.live_moderate : 0;
 
-          tooltip.innerHTML = `
-            <strong style="font-size:0.92rem;color:white;">${escapeHtml(cname)} (${escapeHtml(iso)})</strong>
-            <div style="margin-top:4px;color:var(--muted);">
-              OWID Total Cases: <strong style="color:var(--text);">${cases}</strong><br/>
-              OWID New Cases: <strong style="color:var(--text);">${newCases}</strong><br/>
-              Vaccination: <strong style="color:var(--text);">${vax}</strong><br/>
-              <span style="color:#fca5a5;">Severe Live Patients: <strong>${liveCrit}</strong></span><br/>
-              <span style="color:#fcd34d;">Medium Live Patients: <strong>${liveMod}</strong></span><br/>
-              <span style="color:#38bdf8;font-size:0.76rem;">Click to zoom in &amp; inspect patients</span>
-            </div>`;
-          const rect = document.getElementById("worldSvg").getBoundingClientRect();
-          tooltip.style.left = `${Math.min(rect.width - 230, e.clientX - rect.left + 14)}px`;
-          tooltip.style.top = `${Math.max(10, e.clientY - rect.top - 18)}px`;
-          tooltip.style.display = "block";
+              layer
+                .bindTooltip(
+                  `<strong>${escapeHtml(dispName)} (${escapeHtml(iso)})</strong><br/>` +
+                    `OWID Total Cases: <b>${cases}</b><br/>` +
+                    `OWID New Cases: <b>${newCases}</b> | Vax: <b>${vax}</b><br/>` +
+                    `<span style="color:#fca5a5;">Severe Live Patients: <b>${liveCrit}</b></span><br/>` +
+                    `<span style="color:#fcd34d;">Medium Live Patients: <b>${liveMod}</b></span><br/>` +
+                    `<span style="color:#38bdf8;">Click to zoom &amp; view all patients</span>`,
+                  { sticky: true }
+                )
+                .openTooltip();
+            });
+
+            layer.on("mouseout", () => {
+              countriesGeoLayer.resetStyle(layer);
+            });
+
+            layer.on("click", () => {
+              selectAndZoomCountry(iso);
+            });
+          },
+        }).addTo(leafletMap);
+        datalist.innerHTML = options.sort().join("");
+      } else if (countriesGeoLayer) {
+        countriesGeoLayer.eachLayer((layer) => {
+          layer.setStyle(styleForCountry(layer.feature.id));
         });
+      }
 
-        path.addEventListener("mouseleave", () => {
-          tooltip.style.display = "none";
-        });
-
-        path.addEventListener("click", (e) => {
-          e.stopPropagation();
-          selectAndZoomCountry(iso);
-        });
-
-        countriesLayer.appendChild(path);
-      });
-
-      // Pulsing Red & Yellow Beacon Lights
-      beaconsLayer.innerHTML = "";
+      // Render animated pulsing Red & Yellow beacons on live patient locations
+      beaconsLayerGroup.clearLayers();
       mapState.hotspots.forEach((h) => {
         if (activeMapFilter === "SEVERE" && h.light !== "RED") return;
         if (activeMapFilter === "MEDIUM" && h.light !== "YELLOW") return;
         if (h.light === "GREEN" && activeMapFilter !== "ALL") return;
 
-        const [cx, cy] = projectLonLat(h.lon, h.lat);
-        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
-        g.style.cursor = "pointer";
-
-        if (h.light === "RED" || h.light === "YELLOW") {
-          const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-          ring.setAttribute("cx", cx);
-          ring.setAttribute("cy", cy);
-          ring.setAttribute("r", "6");
-          ring.setAttribute("class", h.light === "RED" ? "beacon-ring-red" : "beacon-ring-yellow");
-          g.appendChild(ring);
-        }
-
-        const core = document.createElementNS("http://www.w3.org/2000/svg", "circle");
-        core.setAttribute("cx", cx);
-        core.setAttribute("cy", cy);
-        const baseR = h.light === "RED" ? 5.2 : h.light === "YELLOW" ? 4.6 : 3.6;
-        core.setAttribute("r", (baseR / Math.sqrt(zoomScale)).toFixed(2));
-        core.setAttribute("fill", h.light === "RED" ? "#ef4444" : h.light === "YELLOW" ? "#f59e0b" : "#10b981");
-        core.setAttribute("stroke", "#ffffff");
-        core.setAttribute("stroke-width", (1.2 / Math.sqrt(zoomScale)).toFixed(2));
-
-        g.addEventListener("click", (e) => {
-          e.stopPropagation();
-          selectAndZoomCountry(h.iso_code, h.lon, h.lat);
+        const pinCls =
+          h.light === "RED" ? "beacon-red" : h.light === "YELLOW" ? "beacon-yellow" : "beacon-green";
+        const icon = L.divIcon({
+          className: "",
+          html: `<div class="beacon-pin ${pinCls}"><div class="beacon-pulse"></div><div class="beacon-core"></div></div>`,
+          iconSize: [24, 24],
+          iconAnchor: [12, 12],
         });
 
-        g.appendChild(core);
-        beaconsLayer.appendChild(g);
-      });
+        const marker = L.marker([h.lat, h.lon], { icon }).addTo(beaconsLayerGroup);
+        const latest = h.latest_alert;
+        marker.bindPopup(
+          `<div style="min-width:210px;">
+            <strong style="font-size:0.95rem;">${escapeHtml(h.country)} (${escapeHtml(h.iso_code)})</strong><br/>
+            <span style="color:#fca5a5;">Severe Cases: <b>${h.severe_count}</b></span> |
+            <span style="color:#fcd34d;">Medium: <b>${h.moderate_count}</b></span><br/>
+            Total Live Screenings: <b>${h.total_screenings}</b><br/>
+            ${latest ? `<hr style="border-color:#253657;margin:6px 0;"/>Latest: <b>${escapeHtml(latest.patient_name)}</b> (${latest.risk_tier})<br/>"${escapeHtml(latest.chief_problem)}"` : ""}
+          </div>`
+        );
 
-      applyViewportTransform(false);
+        marker.on("click", () => {
+          selectAndZoomCountry(h.iso_code, h.lon, h.lat);
+        });
+      });
     }
 
     function renderCountryPanel() {
@@ -501,7 +537,7 @@
         }
       } else {
         titleEl.textContent = "Global Patient Inspector";
-        subEl.textContent = `Showing all ${allAlerts.length} live patient screenings (click a country to zoom & filter)`;
+        subEl.textContent = `Showing all ${allAlerts.length} live patient screenings (click a country to fly in & filter)`;
         statsEl.style.display = "none";
         clearBtn.style.display = "none";
       }
@@ -546,7 +582,7 @@
                 <div>
                   <strong style="font-size:0.94rem;">${escapeHtml(p.patient_name)}</strong>
                   <div style="color:var(--muted);font-size:0.78rem;">
-                    ${p.patient_age ? p.patient_age + "y • " : ""}${p.patient_gender || ""}
+                    ${p.patient_age ? p.patient_age + "y • " : ""}${escapeHtml(p.patient_gender || "")}
                     ${p.patient_email ? " • " + escapeHtml(p.patient_email) : ""}
                     <br/>${escapeHtml(p.city ? p.city + ", " : "")}${escapeHtml(p.country)} • ${new Date(p.created_at).toLocaleString()}
                   </div>
@@ -568,7 +604,7 @@
                 SpO2 <strong style="color:${p.oxygen_saturation_spo2 < 94 ? "#fca5a5" : "var(--text)"};">${p.oxygen_saturation_spo2}%</strong> |
                 HR <strong style="color:var(--text);">${p.heart_rate_bpm} bpm</strong> |
                 Onset ${p.days_since_onset}d
-                ${p.vaccination_doses !== undefined && p.vaccination_doses !== null ? ` | Vax ${p.vaccination_doses}doses` : ""}
+                ${p.vaccination_doses !== undefined && p.vaccination_doses !== null ? ` | Vax ${p.vaccination_doses} doses` : ""}
               </div>
               <div style="margin-top:4px;color:var(--muted);">
                 ML: Ensemble <strong style="color:white;">${(p.ensemble_prob * 100).toFixed(1)}%</strong>
@@ -590,8 +626,7 @@
 
     function renderNotifications() {
       const severePending = allAlerts.filter((a) => a.is_severe_alert && a.admin_status === "PENDING");
-      const badge = document.getElementById("notifBadge");
-      badge.textContent = severePending.length;
+      document.getElementById("notifBadge").textContent = severePending.length;
 
       const listEl = document.getElementById("notifList");
       const urgentBanner = document.getElementById("urgentBanner");
@@ -618,7 +653,7 @@
             </div>
             <div style="color:var(--text);margin-top:4px;">"${escapeHtml(a.chief_problem)}"</div>
             <div style="color:var(--muted);font-size:0.76rem;margin-top:3px;">
-              Temp ${a.fever_temp_c}°C • SpO2 ${a.oxygen_saturation_spo2}% • Click to zoom
+              Temp ${a.fever_temp_c}°C • SpO2 ${a.oxygen_saturation_spo2}% • Click to fly on map
             </div>
           </div>`
         )
@@ -706,7 +741,7 @@
               </td>
               <td>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
-                  <button class="btn btn-secondary btn-sm" onclick="inspectNotification('${escapeHtml(r.country_code)}', ${r.lon}, ${r.lat})">Zoom</button>
+                  <button class="btn btn-secondary btn-sm" onclick="inspectNotification('${escapeHtml(r.country_code)}', ${r.lon}, ${r.lat})">Locate</button>
                   <button class="btn btn-secondary btn-sm" onclick="updateStatus(${r.id}, 'REVIEWED')">Review</button>
                   <button class="btn btn-danger btn-sm" onclick="updateStatus(${r.id}, 'DISPATCHED')">Dispatch</button>
                 </div>
@@ -741,7 +776,7 @@
         <span>${escapeHtml(screening.patient_name)}: "${escapeHtml(screening.chief_problem)}" (SpO2 ${screening.oxygen_saturation_spo2}%)</span>
         <div style="margin-top:8px;">
           <button class="btn btn-danger btn-sm" onclick="inspectNotification('${escapeHtml(screening.country_code)}', ${screening.lon}, ${screening.lat})">
-            Zoom to ${escapeHtml(screening.country)}
+            Fly to ${escapeHtml(screening.country)}
           </button>
         </div>`;
       toast.classList.add("show");
@@ -855,44 +890,21 @@
       });
     });
 
+    document.getElementById("countrySearchInput").addEventListener("change", (e) => {
+      const val = e.target.value.trim().toLowerCase();
+      if (!val) return;
+      for (const [iso, layer] of Object.entries(countryLayerByIso)) {
+        const infoName = (mapState.countries[iso]?.name || "").toLowerCase();
+        const featName = (layer.feature?.properties?.name || "").toLowerCase();
+        if (infoName === val || featName === val || iso.toLowerCase() === val) {
+          selectAndZoomCountry(iso);
+          return;
+        }
+      }
+    });
+
     document.getElementById("clearCountryBtn").addEventListener("click", resetMapZoom);
     document.getElementById("zoomResetBtn").addEventListener("click", resetMapZoom);
-
-    document.getElementById("zoomInBtn").addEventListener("click", () => {
-      const centerX = (500 - panX) / zoomScale;
-      const centerY = (250 - panY) / zoomScale;
-      zoomToPoint(centerX, centerY, zoomScale * 1.35);
-    });
-
-    document.getElementById("zoomOutBtn").addEventListener("click", () => {
-      const centerX = (500 - panX) / zoomScale;
-      const centerY = (250 - panY) / zoomScale;
-      zoomToPoint(centerX, centerY, zoomScale / 1.35);
-    });
-
-    const svgEl = document.getElementById("worldSvg");
-    svgEl.addEventListener("wheel", (e) => {
-      e.preventDefault();
-      const rect = svgEl.getBoundingClientRect();
-      const svgX = ((e.clientX - rect.left) / rect.width) * 1000;
-      const svgY = ((e.clientY - rect.top) / rect.height) * 500;
-      const mapX = (svgX - panX) / zoomScale;
-      const mapY = (svgY - panY) / zoomScale;
-      const factor = e.deltaY < 0 ? 1.25 : 0.8;
-      zoomToPoint(mapX, mapY, zoomScale * factor);
-    }, { passive: false });
-
-    svgEl.addEventListener("mousedown", (e) => {
-      isDragging = true;
-      dragStart = { x: e.clientX - panX, y: e.clientY - panY };
-    });
-    window.addEventListener("mousemove", (e) => {
-      if (!isDragging) return;
-      panX = e.clientX - dragStart.x;
-      panY = e.clientY - dragStart.y;
-      applyViewportTransform(false);
-    });
-    window.addEventListener("mouseup", () => { isDragging = false; });
 
     document.getElementById("notifBellBtn").addEventListener("click", () => {
       document.getElementById("notifDropdown").classList.toggle("open");
@@ -925,16 +937,16 @@
       document.getElementById("adminSubtitle").textContent =
         `Administrator: ${user.full_name} (${user.email})`;
 
+      initLeafletMap();
+
       const geoRes = await fetch("/api/admin/geojson");
       if (geoRes.ok) {
-        const geo = await geoRes.json();
-        geoFeatures = geo.features || [];
+        geoJsonData = await geoRes.json();
       }
 
       await refreshDashboard(false);
       await loadAnalytics();
       connectWebSocket();
-      // Background sync fallback every 4 seconds to guarantee live severe notifications
       setInterval(() => refreshDashboard(true), 4000);
     }
 

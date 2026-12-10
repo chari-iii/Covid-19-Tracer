@@ -373,15 +373,90 @@ a {
   margin-right: 5px;
 }
 
-.map-svg {
+.leaflet-map-canvas {
   width: 100%;
-  height: 480px;
-  display: block;
-  cursor: grab;
+  height: 500px;
+  background: #0b1220;
+  z-index: 1;
 }
 
-.map-viewport-animated {
-  transition: transform 0.45s cubic-bezier(0.22, 1, 0.36, 1);
+.leaflet-popup-content-wrapper,
+.leaflet-popup-tip {
+  background: #111b2e !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #253657;
+}
+
+.leaflet-control-layers {
+  background: rgba(17, 27, 46, 0.94) !important;
+  color: #e2e8f0 !important;
+  border: 1px solid #253657 !important;
+  border-radius: 8px !important;
+}
+
+.beacon-pin {
+  position: relative;
+  width: 24px;
+  height: 24px;
+  display: grid;
+  place-items: center;
+}
+
+.beacon-core {
+  width: 13px;
+  height: 13px;
+  border-radius: 50%;
+  border: 2px solid #ffffff;
+  position: relative;
+  z-index: 2;
+}
+
+.beacon-pulse {
+  position: absolute;
+  width: 14px;
+  height: 14px;
+  border-radius: 50%;
+  z-index: 1;
+}
+
+.beacon-red .beacon-core {
+  background: #ef4444;
+  box-shadow: 0 0 12px #ef4444;
+}
+.beacon-red .beacon-pulse {
+  border: 2.5px solid #ef4444;
+  background: rgba(239, 68, 68, 0.35);
+  animation: htmlPulse 1.4s infinite ease-out;
+}
+
+.beacon-yellow .beacon-core {
+  background: #f59e0b;
+  box-shadow: 0 0 10px #f59e0b;
+}
+.beacon-yellow .beacon-pulse {
+  border: 2.5px solid #f59e0b;
+  background: rgba(245, 158, 11, 0.3);
+  animation: htmlPulse 1.8s infinite ease-out;
+}
+
+.beacon-green .beacon-core {
+  background: #10b981;
+  box-shadow: 0 0 8px #10b981;
+}
+
+@keyframes htmlPulse {
+  0% {
+    transform: scale(0.9);
+    opacity: 0.95;
+  }
+  75% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(2.8);
+    opacity: 0;
+  }
 }
 
 .admin-map-layout {

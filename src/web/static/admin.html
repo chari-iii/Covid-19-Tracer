@@ -259,11 +259,10 @@
       });
 
       const streetLayer = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png",
+        "https://server.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}",
         {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          subdomains: "abcd",
-          maxZoom: 19,
+          attribution: "&copy; Esri World Street Map",
+          maxZoom: 18,
         }
       );
 
@@ -284,20 +283,19 @@
       );
 
       const darkLayer = L.tileLayer(
-        "https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png",
+        "https://server.arcgisonline.com/ArcGIS/rest/services/Canvas/World_Dark_Gray_Base/MapServer/tile/{z}/{y}/{x}",
         {
-          attribution: "&copy; OpenStreetMap &copy; CARTO",
-          subdomains: "abcd",
-          maxZoom: 19,
+          attribution: "&copy; Esri Dark Gray Canvas",
+          maxZoom: 16,
         }
       );
 
-      // Default to Google-Maps-like Street view, with instant switcher for Satellite, OSM, and Dark
+      // Default to Esri World Street Map (Google-Maps-style, zero API key required at all zoom levels)
       streetLayer.addTo(leafletMap);
       L.control
         .layers(
           {
-            "Street Map (Google-style)": streetLayer,
+            "Street Map": streetLayer,
             "OpenStreetMap": osmStandard,
             "Satellite Imagery": satelliteLayer,
             "Dark Command": darkLayer,

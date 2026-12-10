@@ -25,7 +25,7 @@
   <main class="auth-wrapper">
     <!-- Left Overview Card -->
     <section class="card" style="display: flex; flex-direction: column; gap: 16px;">
-      <span class="pill pill-low" style="width: fit-content;">2024–2025 Live Surveillance Platform</span>
+      <span class="pill pill-low" style="width: fit-content;">Live Surveillance Platform</span>
       <h1 style="font-size: 1.75rem; line-height: 1.25;">
         Early Patient Screening &amp; Real-Time Outbreak Monitoring
       </h1>
@@ -58,11 +58,19 @@
         </div>
       </div>
 
-      <div style="border-top: 1px solid var(--border); padding-top: 12px; font-size: 0.84rem; color: var(--muted);">
-        Demo Patient Account: <code>demo.patient@covidtracer.local</code> / <code>Patient@2025!</code>
-        <button type="button" id="fillDemoPatient" class="btn btn-secondary btn-sm" style="margin-left: 8px;">
-          Fill Demo Patient
-        </button>
+      <div style="border-top: 1px solid var(--border); padding-top: 12px; font-size: 0.84rem; color: var(--muted); display: grid; gap: 8px;">
+        <div>
+          Demo Patient: <code>demo.patient@covidtracer.local</code> / <code>Patient@2025!</code>
+          <button type="button" id="fillDemoPatient" class="btn btn-secondary btn-sm" style="margin-left: 8px;">
+            Fill Demo Patient
+          </button>
+        </div>
+        <div>
+          Demo Admin: <code>admin@covidtracer.local</code> / <code>Admin@Tracer2025!</code>
+          <button type="button" id="fillDemoAdmin" class="btn btn-secondary btn-sm" style="margin-left: 8px;">
+            Fill Demo Admin
+          </button>
+        </div>
       </div>
     </section>
 
@@ -163,9 +171,14 @@
             <input type="password" id="adminPassword" required placeholder="Enter admin password" />
           </div>
         </div>
-        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px; background: linear-gradient(135deg, #7c3aed, #4f46e5);">
-          Authenticate to Admin Command Center
-        </button>
+        <div style="display: flex; gap: 10px; margin-top: 16px;">
+          <button type="submit" class="btn btn-primary" style="flex: 1; background: linear-gradient(135deg, #7c3aed, #4f46e5);">
+            Authenticate to Admin Command Center
+          </button>
+          <button type="button" id="fillDemoAdminInner" class="btn btn-secondary">
+            Fill Demo Admin
+          </button>
+        </div>
       </form>
     </section>
   </main>
@@ -204,6 +217,14 @@
       document.getElementById("loginEmail").value = "demo.patient@covidtracer.local";
       document.getElementById("loginPassword").value = "Patient@2025!";
     });
+
+    function fillAdminDemo() {
+      document.querySelector('[data-tab="admin"]').click();
+      document.getElementById("adminEmail").value = "admin@covidtracer.local";
+      document.getElementById("adminPassword").value = "Admin@Tracer2025!";
+    }
+    document.getElementById("fillDemoAdmin").addEventListener("click", fillAdminDemo);
+    document.getElementById("fillDemoAdminInner").addEventListener("click", fillAdminDemo);
 
     async function loadCountries() {
       const res = await fetch("/api/countries");

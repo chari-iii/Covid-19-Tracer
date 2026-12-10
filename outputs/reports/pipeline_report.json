@@ -1,0 +1,274 @@
+{
+  "cleaning_audit": {
+    "timeseries": {
+      "initial_rows": 4451,
+      "final_rows": 4386,
+      "invalid_dates_dropped": 0,
+      "duplicates_removed": 65,
+      "negative_case_anomalies_fixed": 35,
+      "negative_death_anomalies_fixed": 0,
+      "missing_values_imputed": 362
+    },
+    "patients": {
+      "initial_rows": 2525,
+      "final_rows": 2500,
+      "duplicates_removed": 25,
+      "temperature_outliers_fixed": 6,
+      "spo2_outliers_fixed": 6,
+      "missing_values_imputed": 186
+    }
+  },
+  "forecast_metrics": {
+    "Linear Regression": {
+      "mae": 489.97,
+      "rmse": 608.81,
+      "mape_pct": 3.91,
+      "r2": 0.9785
+    },
+    "Random Forest": {
+      "mae": 1124.7,
+      "rmse": 1373.31,
+      "mape_pct": 10.58,
+      "r2": 0.8908
+    },
+    "LSTM": {
+      "mae": 643.36,
+      "rmse": 759.2,
+      "mape_pct": 5.34,
+      "r2": 0.9666
+    }
+  },
+  "future_forecast_14d": {
+    "dates": [
+      "2026-01-01",
+      "2026-01-02",
+      "2026-01-03",
+      "2026-01-04",
+      "2026-01-05",
+      "2026-01-06",
+      "2026-01-07",
+      "2026-01-08",
+      "2026-01-09",
+      "2026-01-10",
+      "2026-01-11",
+      "2026-01-12",
+      "2026-01-13",
+      "2026-01-14"
+    ],
+    "predictions": {
+      "Linear Regression": [
+        11669.8,
+        10456.2,
+        9779.1,
+        10233.9,
+        11535.5,
+        12891.5,
+        13361.1,
+        12497.5,
+        11141.0,
+        10416.4,
+        10983.3,
+        12514.1,
+        14066.8,
+        14556.3
+      ],
+      "Random Forest": [
+        11764.5,
+        11354.1,
+        11126.7,
+        11098.4,
+        11305.8,
+        11691.8,
+        11872.7,
+        11777.7,
+        11432.1,
+        11114.4,
+        11072.4,
+        11325.3,
+        11611.0,
+        11752.3
+      ],
+      "LSTM": [
+        11919.3,
+        11066.5,
+        10373.4,
+        10597.3,
+        11805.4,
+        13204.7,
+        13619.5,
+        12993.6,
+        12032.6,
+        11291.2,
+        11565.2,
+        12887.7,
+        14402.8,
+        14856.4
+      ]
+    }
+  },
+  "patient_identification_metrics": {
+    "Linear Regression": {
+      "accuracy": 0.994,
+      "precision": 0.994,
+      "recall": 0.988,
+      "f1_score": 0.991,
+      "roc_auc": 0.999,
+      "confusion_matrix": [
+        [
+          332,
+          1
+        ],
+        [
+          2,
+          165
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.99,
+      "precision": 0.9765,
+      "recall": 0.994,
+      "f1_score": 0.9852,
+      "roc_auc": 0.9995,
+      "confusion_matrix": [
+        [
+          329,
+          4
+        ],
+        [
+          1,
+          166
+        ]
+      ]
+    },
+    "LSTM": {
+      "accuracy": 0.886,
+      "precision": 0.8618,
+      "recall": 0.7844,
+      "f1_score": 0.8213,
+      "roc_auc": 0.9671,
+      "confusion_matrix": [
+        [
+          312,
+          21
+        ],
+        [
+          36,
+          131
+        ]
+      ]
+    },
+    "Ensemble": {
+      "accuracy": 0.988,
+      "precision": 0.9939,
+      "recall": 0.9701,
+      "f1_score": 0.9818,
+      "roc_auc": 0.9995,
+      "confusion_matrix": [
+        [
+          332,
+          1
+        ],
+        [
+          5,
+          162
+        ]
+      ]
+    }
+  },
+  "top_patient_features": [
+    {
+      "feature": "symptom_trend_slope",
+      "importance": 0.2295
+    },
+    {
+      "feature": "symptom_count",
+      "importance": 0.1872
+    },
+    {
+      "feature": "oxygen_saturation_spo2",
+      "importance": 0.1852
+    },
+    {
+      "feature": "hypoxia_flag",
+      "importance": 0.1059
+    },
+    {
+      "feature": "loss_of_taste_smell",
+      "importance": 0.093
+    },
+    {
+      "feature": "heart_rate_bpm",
+      "importance": 0.0823
+    },
+    {
+      "feature": "cough",
+      "importance": 0.0267
+    },
+    {
+      "feature": "fatigue",
+      "importance": 0.0262
+    }
+  ],
+  "generated_figures": [
+    "D:\\Covid-19 Tracer\\outputs\\figures\\01_covid_trends_overview.png",
+    "D:\\Covid-19 Tracer\\outputs\\figures\\02_country_comparison_and_correlations.png",
+    "D:\\Covid-19 Tracer\\outputs\\figures\\03_ml_forecasting_comparison.png",
+    "D:\\Covid-19 Tracer\\outputs\\figures\\04_patient_identification_and_precautions.png"
+  ],
+  "sample_patient_screenings": [
+    {
+      "covid_positive_predicted": true,
+      "ensemble_probability": 0.9995,
+      "model_probabilities": {
+        "Linear Regression": 1.0,
+        "Random Forest": 1.0,
+        "LSTM": 0.9982
+      },
+      "clinical_summary": {
+        "age": 64.0,
+        "fever_temp_c": 39.1,
+        "oxygen_saturation_spo2": 90.5,
+        "symptom_count": 6,
+        "hypoxia_flag": true,
+        "shortness_of_breath": true,
+        "loss_of_taste_smell": true,
+        "comorbidity_count": 2
+      },
+      "risk_tier": "CRITICAL",
+      "recommended_precautions": [
+        "URGENT: Seek immediate emergency medical evaluation due to low oxygen saturation or respiratory distress.",
+        "Monitor SpO2 continuously with a pulse oximeter; avoid physical exertion.",
+        "Wear a well-fitted N95/KN95 respirator during transport and inform medical staff prior to arrival.",
+        "Elevated vulnerability due to age or comorbidities: coordinate early telehealth check-in with a primary care clinician."
+      ],
+      "label": "High-Risk Symptomatic Patient"
+    },
+    {
+      "covid_positive_predicted": false,
+      "ensemble_probability": 0.0177,
+      "model_probabilities": {
+        "Linear Regression": 0.0,
+        "Random Forest": 0.0006,
+        "LSTM": 0.0581
+      },
+      "clinical_summary": {
+        "age": 27.0,
+        "fever_temp_c": 36.9,
+        "oxygen_saturation_spo2": 98.5,
+        "symptom_count": 1,
+        "hypoxia_flag": false,
+        "shortness_of_breath": false,
+        "loss_of_taste_smell": false,
+        "comorbidity_count": 0
+      },
+      "risk_tier": "LOW",
+      "recommended_precautions": [
+        "Low predicted COVID-19 probability; continue routine monitoring for 48 hours.",
+        "Practice standard hand hygiene, respiratory etiquette, and wear a mask in crowded indoor settings if symptomatic.",
+        "Stay up to date with recommended COVID-19 booster vaccinations."
+      ],
+      "label": "Low-Risk Mild Cold Profile"
+    }
+  ]
+}

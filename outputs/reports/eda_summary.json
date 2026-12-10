@@ -1,0 +1,175 @@
+{
+  "timeseries_eda": {
+    "date_range": {
+      "start": "2024-01-01",
+      "end": "2025-12-31",
+      "total_records": 4386,
+      "countries_tracked": [
+        "Brazil",
+        "Germany",
+        "India",
+        "Japan",
+        "United Kingdom",
+        "United States"
+      ]
+    },
+    "global_summary": {
+      "total_confirmed": 15399379,
+      "total_deaths": 182282,
+      "total_recovered": 15139341,
+      "current_active": 77756,
+      "global_peak_daily_cases": 40457.0,
+      "global_peak_date": "2024-01-31",
+      "mean_daily_global_cases": 19583.06
+    },
+    "country_summary": {
+      "Brazil": {
+        "total_confirmed": 2293700,
+        "total_deaths": 38166,
+        "total_recovered": 2245990,
+        "current_active": 9544,
+        "avg_daily_cases": 2906.74,
+        "peak_daily_cases": 6246.0,
+        "peak_date": "2024-02-07",
+        "case_fatality_rate_pct": 1.664,
+        "recovery_rate_pct": 97.92,
+        "latest_vaccination_pct": 86.58
+      },
+      "Germany": {
+        "total_confirmed": 1961013,
+        "total_deaths": 21572,
+        "total_recovered": 1929754,
+        "current_active": 9687,
+        "avg_daily_cases": 2504.13,
+        "peak_daily_cases": 5191.0,
+        "peak_date": "2024-02-06",
+        "case_fatality_rate_pct": 1.1,
+        "recovery_rate_pct": 98.406,
+        "latest_vaccination_pct": 87.51
+      },
+      "India": {
+        "total_confirmed": 3048310,
+        "total_deaths": 30839,
+        "total_recovered": 3001636,
+        "current_active": 15835,
+        "avg_daily_cases": 3874.87,
+        "peak_daily_cases": 8853.0,
+        "peak_date": "2024-01-31",
+        "case_fatality_rate_pct": 1.012,
+        "recovery_rate_pct": 98.469,
+        "latest_vaccination_pct": 80.16
+      },
+      "Japan": {
+        "total_confirmed": 2310019,
+        "total_deaths": 19144,
+        "total_recovered": 2280166,
+        "current_active": 10709,
+        "avg_daily_cases": 2955.04,
+        "peak_daily_cases": 5807.0,
+        "peak_date": "2024-01-31",
+        "case_fatality_rate_pct": 0.829,
+        "recovery_rate_pct": 98.708,
+        "latest_vaccination_pct": 93.45
+      },
+      "United Kingdom": {
+        "total_confirmed": 1643990,
+        "total_deaths": 19591,
+        "total_recovered": 1613953,
+        "current_active": 10446,
+        "avg_daily_cases": 2092.98,
+        "peak_daily_cases": 4690.0,
+        "peak_date": "2024-02-07",
+        "case_fatality_rate_pct": 1.192,
+        "recovery_rate_pct": 98.173,
+        "latest_vaccination_pct": 88.72
+      },
+      "United States": {
+        "total_confirmed": 4142347,
+        "total_deaths": 52970,
+        "total_recovered": 4067842,
+        "current_active": 21535,
+        "avg_daily_cases": 5249.3,
+        "peak_daily_cases": 12181.0,
+        "peak_date": "2024-02-13",
+        "case_fatality_rate_pct": 1.279,
+        "recovery_rate_pct": 98.201,
+        "latest_vaccination_pct": 83.48
+      }
+    },
+    "feature_correlations": {
+      "new_cases": {
+        "new_cases": 1.0,
+        "new_deaths": 0.8,
+        "cases_7d_ma": 0.968,
+        "testing_rate_per_1k": 0.36,
+        "vaccination_rate_pct": -0.537
+      },
+      "new_deaths": {
+        "new_cases": 0.8,
+        "new_deaths": 1.0,
+        "cases_7d_ma": 0.859,
+        "testing_rate_per_1k": 0.267,
+        "vaccination_rate_pct": -0.595
+      },
+      "cases_7d_ma": {
+        "new_cases": 0.968,
+        "new_deaths": 0.859,
+        "cases_7d_ma": 1.0,
+        "testing_rate_per_1k": 0.374,
+        "vaccination_rate_pct": -0.553
+      },
+      "testing_rate_per_1k": {
+        "new_cases": 0.36,
+        "new_deaths": 0.267,
+        "cases_7d_ma": 0.374,
+        "testing_rate_per_1k": 1.0,
+        "vaccination_rate_pct": -0.099
+      },
+      "vaccination_rate_pct": {
+        "new_cases": -0.537,
+        "new_deaths": -0.595,
+        "cases_7d_ma": -0.553,
+        "testing_rate_per_1k": -0.099,
+        "vaccination_rate_pct": 1.0
+      }
+    }
+  },
+  "patient_eda": {
+    "total_patients": 2500,
+    "covid_positive_count": 837,
+    "covid_negative_count": 1663,
+    "positivity_rate_pct": 33.48,
+    "mean_age_positive": 49.2,
+    "mean_spo2_positive": 92.75,
+    "mean_spo2_negative": 96.74,
+    "mean_temp_positive_c": 38.0,
+    "severity_distribution": {
+      "Negative": 1663,
+      "Severe": 416,
+      "Moderate": 215,
+      "Mild": 206
+    },
+    "symptom_prevalence_pct": {
+      "cough": {
+        "positive_pct": 84.2,
+        "negative_pct": 31.8
+      },
+      "fatigue": {
+        "positive_pct": 77.3,
+        "negative_pct": 27.7
+      },
+      "shortness_of_breath": {
+        "positive_pct": 36.4,
+        "negative_pct": 8.0
+      },
+      "loss_of_taste_smell": {
+        "positive_pct": 65.2,
+        "negative_pct": 3.7
+      },
+      "sore_throat": {
+        "positive_pct": 52.8,
+        "negative_pct": 40.2
+      }
+    }
+  }
+}

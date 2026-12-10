@@ -44,9 +44,10 @@ def test_patient_signup_enforces_patient_role_and_blocks_admin_routes(isolated_c
     assert data["user"]["role"] == "patient"
     assert data["redirect"] == "/patient"
 
-    # Patient must NOT be able to access Admin world map or alerts
+    # Patient must NOT be able to access Admin world map, alerts, or registered patients
     assert isolated_client.get("/api/admin/world-map").status_code == 403
     assert isolated_client.get("/api/admin/alerts").status_code == 403
+    assert isolated_client.get("/api/admin/patients").status_code == 403
 
     # Patient cannot log into admin-login endpoint
     admin_login = isolated_client.post(
@@ -120,10 +121,19 @@ def test_severe_patient_screening_escalates_to_admin_world_map(isolated_client):
     assert admin_res.status_code == 200
     assert admin_res.json()["redirect"] == "/admin"
 
-    # 4. Verify severe France alert appears on Admin World Map (RED) and Alerts feed
+    # 4. Verify severe France alert appears on Admin World Map (RED), Alerts feed, and Registered Patients
     world_map = isolated_client.get("/api/admin/world-map").json()
     assert world_map["countries"]["FRA"]["severity_color"] == "RED"
     assert world_map["countries"]["FRA"]["live_critical"] >= 1
+    assert world_map["totals"]["registered_patients"] >= 2
+
+    patients_list = isolated_client.get("/api/admin/patients").json()["patients"]
+    assert any(
+        p["full_name"] == "Asha Nair"
+        and p["screening_count"] == 1
+        and p["latest_risk_tier"] == "CRITICAL"
+        for p in patients_list
+    )
 
     alerts = isolated_client.get("/api/admin/alerts?severity=SEVERE&country_code=FRA").json()["alerts"]
     assert any(

@@ -73,6 +73,10 @@
         <div class="kpi-label">Pending Severe Triage</div>
         <div class="kpi-value" id="kpiPending" style="color: #38bdf8;">--</div>
       </div>
+      <div class="kpi-card" style="border-color: rgba(56, 189, 248, 0.35);">
+        <div class="kpi-label" style="color: #7dd3fc;">Registered Patients</div>
+        <div class="kpi-value" id="kpiRegistered" style="color: #38bdf8;">--</div>
+      </div>
     </section>
 
     <!-- View Tabs -->
@@ -170,6 +174,37 @@
           </table>
         </div>
       </section>
+
+      <!-- Live Registered Patients Directory -->
+      <section class="card" style="margin-top: 22px;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 12px;">
+          <div>
+            <h2 style="font-size: 1.2rem;">Registered Patients (Live Directory)</h2>
+            <p style="font-size: 0.84rem; color: var(--muted);">
+              Automatically updates in real time whenever a new patient signs up.
+            </p>
+          </div>
+          <span id="registeredCountBadge" class="pill pill-low">0 Patients</span>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Patient Name &amp; Email</th>
+                <th>Demographics</th>
+                <th>Location</th>
+                <th>Vaccines &amp; Comorbidities</th>
+                <th>Screenings</th>
+                <th>Latest Risk</th>
+              </tr>
+            </thead>
+            <tbody id="registeredPatientsBody">
+              <tr><td colspan="6" style="color: var(--muted);">Loading registered patients...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
     </div>
 
     <!-- Analytics View -->
@@ -198,12 +233,14 @@
     let geoJsonData = null;
     let mapState = { countries: {}, hotspots: [], totals: {} };
     let allAlerts = [];
+    let allPatients = [];
     let activeMapFilter = "ALL";
     let activeAlertFilter = "ALL";
     let selectedIso = null;
     let selectedCountryName = null;
     let soundEnabled = true;
     let lastMaxAlertId = 0;
+    let lastMaxPatientId = 0;
     let latestUrgentAlert = null;
 
     // Leaflet layers
@@ -670,6 +707,41 @@
       document.getElementById("kpiHigh").textContent = t.high_alerts ?? 0;
       document.getElementById("kpiModerate").textContent = t.moderate_alerts ?? 0;
       document.getElementById("kpiPending").textContent = t.pending_severe ?? 0;
+      document.getElementById("kpiRegistered").textContent = t.registered_patients ?? allPatients.length;
+    }
+
+    function renderRegisteredPatients() {
+      const body = document.getElementById("registeredPatientsBody");
+      const badge = document.getElementById("registeredCountBadge");
+      badge.textContent = `${allPatients.length} Patient${allPatients.length === 1 ? "" : "s"}`;
+
+      if (!allPatients.length) {
+        body.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">No patients registered yet.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = allPatients
+        .map((p) => {
+          const riskBadge = p.latest_risk_tier
+            ? tierPill(p.latest_risk_tier)
+            : `<span class="pill" style="background:rgba(148,163,184,0.16);color:#cbd5e1;border:1px solid #475569;">NO SCREENING YET</span>`;
+          return `
+            <tr>
+              <td>
+                <strong>${escapeHtml(p.full_name)}</strong><br/>
+                <span style="color:var(--muted);font-size:0.78rem;">${escapeHtml(p.email)}</span>
+              </td>
+              <td>${p.age}y • ${escapeHtml(p.gender)}</td>
+              <td>
+                <strong>${escapeHtml(p.country)}</strong>${p.city ? " • " + escapeHtml(p.city) : ""}<br/>
+                <span style="color:var(--muted);font-size:0.76rem;">Joined ${new Date(p.created_at).toLocaleString()}</span>
+              </td>
+              <td>Vax: <strong>${p.vaccination_doses}</strong> doses • Comorbidities: <strong>${p.comorbidity_count}</strong></td>
+              <td><strong>${p.screening_count}</strong></td>
+              <td>${riskBadge}</td>
+            </tr>`;
+        })
+        .join("");
     }
 
     function renderAlerts() {
@@ -781,10 +853,23 @@
       setTimeout(() => toast.classList.remove("show"), 8000);
     }
 
+    function notifyNewPatientRegistered(patient) {
+      if (!patient) return;
+      const toast = document.getElementById("liveToast");
+      toast.style.borderColor = "#38bdf8";
+      toast.innerHTML = `
+        <strong style="color:#7dd3fc;">NEW PATIENT REGISTERED</strong><br/>
+        <span>${escapeHtml(patient.full_name)} (${escapeHtml(patient.country)}${patient.city ? ", " + escapeHtml(patient.city) : ""})</span>
+      `;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 6000);
+    }
+
     async function refreshDashboard(checkNew = true) {
-      const [mapRes, alertsRes] = await Promise.all([
+      const [mapRes, alertsRes, patientsRes] = await Promise.all([
         fetch("/api/admin/world-map"),
         fetch("/api/admin/alerts"),
+        fetch("/api/admin/patients"),
       ]);
       if (mapRes.status === 401 || mapRes.status === 403) {
         window.location.href = "/";
@@ -792,7 +877,9 @@
       }
       mapState = await mapRes.json();
       const alertsData = await alertsRes.json();
+      const patientsData = patientsRes.ok ? await patientsRes.json() : { patients: [] };
       const fetched = alertsData.alerts || [];
+      const fetchedPatients = patientsData.patients || [];
 
       const maxId = fetched.reduce((acc, item) => Math.max(acc, item.id), 0);
       if (checkNew && lastMaxAlertId > 0 && maxId > lastMaxAlertId) {
@@ -802,13 +889,23 @@
         });
       }
       lastMaxAlertId = Math.max(lastMaxAlertId, maxId);
+
+      const maxPatId = fetchedPatients.reduce((acc, p) => Math.max(acc, p.id), 0);
+      if (checkNew && lastMaxPatientId > 0 && maxPatId > lastMaxPatientId) {
+        const newestPats = fetchedPatients.filter((p) => p.id > lastMaxPatientId);
+        newestPats.forEach((p) => notifyNewPatientRegistered(p));
+      }
+      lastMaxPatientId = Math.max(lastMaxPatientId, maxPatId);
+
       allAlerts = fetched;
+      allPatients = fetchedPatients;
 
       renderKPIs();
       renderMap();
       renderCountryPanel();
       renderNotifications();
       renderAlerts();
+      renderRegisteredPatients();
     }
 
     async function loadAnalytics() {
@@ -852,6 +949,11 @@
             lastMaxAlertId = msg.screening.id;
           }
           notifyAdminOfSevere(msg.screening);
+        } else if (msg.type === "new_patient_registered" && msg.patient) {
+          if (msg.patient.id > lastMaxPatientId) {
+            lastMaxPatientId = msg.patient.id;
+          }
+          notifyNewPatientRegistered(msg.patient);
         }
         await refreshDashboard(false);
       };

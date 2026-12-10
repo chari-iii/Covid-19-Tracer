@@ -487,6 +487,30 @@ def list_patient_screenings(user_id: int, db_path: Path = DATABASE_PATH) -> List
         return [_screening_row_to_dict(r) for r in rows]
 
 
+def list_registered_patients(db_path: Path = DATABASE_PATH) -> List[Dict[str, Any]]:
+    """Return all registered patient accounts with screening count and latest risk tier."""
+    query = """
+        SELECT u.id, u.full_name, u.email, u.role, u.age, u.gender, u.country, u.city,
+               u.vaccination_doses, u.comorbidity_count, u.created_at,
+               COUNT(ps.id) AS screening_count,
+               (
+                   SELECT ps2.risk_tier
+                   FROM patient_screenings ps2
+                   WHERE ps2.user_id = u.id
+                   ORDER BY ps2.id DESC
+                   LIMIT 1
+               ) AS latest_risk_tier
+        FROM users u
+        LEFT JOIN patient_screenings ps ON ps.user_id = u.id
+        WHERE u.role = 'patient'
+        GROUP BY u.id
+        ORDER BY u.id DESC
+    """
+    with _connect(db_path) as conn:
+        rows = conn.execute(query).fetchall()
+        return [dict(r) for r in rows]
+
+
 def list_all_screenings(
     only_alerts: bool = False, db_path: Path = DATABASE_PATH
 ) -> List[Dict[str, Any]]:

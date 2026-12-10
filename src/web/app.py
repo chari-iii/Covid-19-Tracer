@@ -47,6 +47,7 @@ from src.web.database import (
     insert_screening,
     list_all_screenings,
     list_patient_screenings,
+    list_registered_patients,
     update_screening_admin_status,
 )
 
@@ -216,7 +217,7 @@ def admin_page(request: Request):
 
 
 @app.post("/api/auth/signup")
-def api_patient_signup(payload: SignupRequest):
+async def api_patient_signup(payload: SignupRequest):
     """Public sign-up route strictly restricted to creating 'patient' accounts."""
     try:
         user = create_user(
@@ -237,6 +238,7 @@ def api_patient_signup(payload: SignupRequest):
             detail="An account with this email already exists.",
         )
 
+    await ws_hub.broadcast({"type": "new_patient_registered", "patient": user})
     resp = JSONResponse({"user": user, "redirect": "/patient"}, status_code=201)
     _set_auth_cookie(resp, user)
     return resp
@@ -514,8 +516,10 @@ def api_admin_world_map(_: Dict[str, Any] = Depends(require_admin_user)):
             light = "GREEN"
         hotspots.append({**bucket, "light": light, "severe_count": severe_n})
 
+    registered_patients = list_registered_patients()
     totals = {
         "total_screenings": len(screenings),
+        "registered_patients": len(registered_patients),
         "critical_alerts": sum(1 for s in screenings if s["risk_tier"] == "CRITICAL"),
         "high_alerts": sum(1 for s in screenings if s["risk_tier"] == "HIGH"),
         "moderate_alerts": sum(1 for s in screenings if s["risk_tier"] == "MODERATE"),
@@ -530,6 +534,12 @@ def api_admin_world_map(_: Dict[str, Any] = Depends(require_admin_user)):
         "countries": country_states,
         "hotspots": hotspots,
     }
+
+
+@app.get("/api/admin/patients")
+def api_admin_patients(_: Dict[str, Any] = Depends(require_admin_user)):
+    """Return all registered patient accounts for live Admin tracking."""
+    return {"patients": list_registered_patients()}
 
 
 @app.get("/api/admin/alerts")

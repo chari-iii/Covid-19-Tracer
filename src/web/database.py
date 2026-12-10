@@ -465,7 +465,14 @@ def insert_screening(record: Dict[str, Any], db_path: Path = DATABASE_PATH) -> D
             ),
         )
         row = conn.execute(
-            "SELECT * FROM patient_screenings WHERE id = ?", (cur.lastrowid,)
+            """
+            SELECT ps.*, u.email AS patient_email, u.age AS patient_age, u.gender AS patient_gender,
+                   u.vaccination_doses, u.comorbidity_count
+            FROM patient_screenings ps
+            LEFT JOIN users u ON ps.user_id = u.id
+            WHERE ps.id = ?
+            """,
+            (cur.lastrowid,),
         ).fetchone()
         return _screening_row_to_dict(row)
 
@@ -483,11 +490,16 @@ def list_patient_screenings(user_id: int, db_path: Path = DATABASE_PATH) -> List
 def list_all_screenings(
     only_alerts: bool = False, db_path: Path = DATABASE_PATH
 ) -> List[Dict[str, Any]]:
-    """Return screenings for Admin triage, ordered by severity & recency."""
-    query = "SELECT * FROM patient_screenings"
+    """Return screenings with full patient demographics for Admin triage."""
+    query = """
+        SELECT ps.*, u.email AS patient_email, u.age AS patient_age, u.gender AS patient_gender,
+               u.vaccination_doses, u.comorbidity_count
+        FROM patient_screenings ps
+        LEFT JOIN users u ON ps.user_id = u.id
+    """
     if only_alerts:
-        query += " WHERE risk_tier IN ('CRITICAL', 'HIGH', 'MODERATE')"
-    query += " ORDER BY is_severe_alert DESC, id DESC"
+        query += " WHERE ps.risk_tier IN ('CRITICAL', 'HIGH', 'MODERATE')"
+    query += " ORDER BY ps.is_severe_alert DESC, ps.id DESC"
     with _connect(db_path) as conn:
         rows = conn.execute(query).fetchall()
         return [_screening_row_to_dict(r) for r in rows]
@@ -503,7 +515,14 @@ def update_screening_admin_status(
             (new_status, screening_id),
         )
         row = conn.execute(
-            "SELECT * FROM patient_screenings WHERE id = ?", (screening_id,)
+            """
+            SELECT ps.*, u.email AS patient_email, u.age AS patient_age, u.gender AS patient_gender,
+                   u.vaccination_doses, u.comorbidity_count
+            FROM patient_screenings ps
+            LEFT JOIN users u ON ps.user_id = u.id
+            WHERE ps.id = ?
+            """,
+            (screening_id,),
         ).fetchone()
         return _screening_row_to_dict(row) if row else None
 

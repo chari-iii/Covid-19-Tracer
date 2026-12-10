@@ -17,12 +17,39 @@
     </div>
     <div class="topbar-right">
       <span id="wsStatus" class="pill pill-low"><span class="live-dot"></span> LIVE STREAM</span>
+
+      <div class="notif-wrapper">
+        <button id="notifBellBtn" class="btn btn-danger btn-sm">
+          🔔 Severe Alerts <span id="notifBadge" class="notif-badge">0</span>
+        </button>
+        <div id="notifDropdown" class="notif-dropdown">
+          <div style="display:flex;justify-content:space-between;align-items:center;">
+            <strong style="font-size:0.9rem;color:#fca5a5;">Severe Patient Notifications</strong>
+            <button id="soundToggleBtn" class="btn btn-secondary btn-sm">🔊 Sound On</button>
+          </div>
+          <div id="notifList" style="font-size:0.82rem;color:var(--muted);margin-top:8px;">
+            No unread severe alerts.
+          </div>
+        </div>
+      </div>
+
       <button id="refreshBtn" class="btn btn-secondary btn-sm">Refresh</button>
       <button id="logoutBtn" class="btn btn-danger btn-sm">Sign Out</button>
     </div>
   </header>
 
   <main class="container">
+    <!-- Urgent Severe Notification Banner -->
+    <div id="urgentBanner" class="urgent-banner">
+      <div>
+        <span class="pill pill-critical" style="margin-right:8px;">URGENT SEVERE ALERT</span>
+        <strong id="urgentText">New severe patient detected.</strong>
+      </div>
+      <div style="display:flex;gap:8px;">
+        <button id="urgentInspectBtn" class="btn btn-danger btn-sm">Zoom to Country &amp; View Data</button>
+      </div>
+    </div>
+
     <!-- Top KPI Strip -->
     <section class="kpi-grid">
       <div class="kpi-card">
@@ -49,57 +76,78 @@
 
     <!-- View Tabs -->
     <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
-      <button class="btn btn-primary btn-sm view-switch" data-view="surveillance">Live World Map &amp; Severe Alerts</button>
+      <button class="btn btn-primary btn-sm view-switch" data-view="surveillance">Live World Map &amp; Patient Inspector</button>
       <button class="btn btn-secondary btn-sm view-switch" data-view="analytics">ML Models &amp; Matplotlib Charts</button>
     </div>
 
     <!-- Surveillance View -->
     <div id="surveillanceView">
-      <!-- Live World Map -->
-      <section class="map-shell" style="margin-bottom: 22px;">
-        <div class="map-toolbar">
-          <div>
-            <strong style="font-size: 1.05rem;">Live Global COVID-19 Severity World Map</strong>
-            <span style="color: var(--muted); font-size: 0.82rem; margin-left: 8px;">
-              OWID Country Baseline + Real-Time Patient Hotspots
-            </span>
+      <div class="admin-map-layout">
+        <!-- Interactive Zoomable World Map -->
+        <section class="map-shell">
+          <div class="map-toolbar">
+            <div>
+              <strong style="font-size: 1.02rem;">Interactive World Severity Map</strong>
+              <span id="zoomFocusBadge" style="color: var(--primary); font-size: 0.8rem; margin-left: 8px;">
+                Click any country to zoom &amp; view all patient data
+              </span>
+            </div>
+            <div class="map-legend">
+              <span><span class="legend-dot" style="background: #ef4444; box-shadow: 0 0 8px #ef4444;"></span>Severe (Red)</span>
+              <span><span class="legend-dot" style="background: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span>Medium (Yellow)</span>
+              <span><span class="legend-dot" style="background: #10b981;"></span>Low</span>
+            </div>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+              <button class="btn btn-secondary btn-sm map-filter active" data-filter="ALL">All</button>
+              <button class="btn btn-danger btn-sm map-filter" data-filter="SEVERE">Severe</button>
+              <button class="btn btn-secondary btn-sm map-filter" data-filter="MEDIUM">Medium</button>
+              <button id="zoomInBtn" class="btn btn-secondary btn-sm" title="Zoom in">+</button>
+              <button id="zoomOutBtn" class="btn btn-secondary btn-sm" title="Zoom out">-</button>
+              <button id="zoomResetBtn" class="btn btn-secondary btn-sm">Reset</button>
+            </div>
           </div>
-          <div class="map-legend">
-            <span><span class="legend-dot" style="background: #ef4444; box-shadow: 0 0 8px #ef4444;"></span>Most Severe (Red Light)</span>
-            <span><span class="legend-dot" style="background: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span>Medium Severity (Yellow Light)</span>
-            <span><span class="legend-dot" style="background: #10b981;"></span>Low / Baseline</span>
-          </div>
-          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
-            <button class="btn btn-secondary btn-sm map-filter active" data-filter="ALL">All</button>
-            <button class="btn btn-danger btn-sm map-filter" data-filter="SEVERE">Severe Only</button>
-            <button class="btn btn-secondary btn-sm map-filter" data-filter="MEDIUM">Medium Only</button>
-            <button id="zoomInBtn" class="btn btn-secondary btn-sm">+</button>
-            <button id="zoomOutBtn" class="btn btn-secondary btn-sm">-</button>
-            <button id="zoomResetBtn" class="btn btn-secondary btn-sm">Reset</button>
-          </div>
-        </div>
 
-        <div style="position: relative;">
-          <svg id="worldSvg" class="map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
-            <g id="mapViewport">
-              <g id="countriesLayer"></g>
-              <g id="beaconsLayer"></g>
-            </g>
-          </svg>
-          <div id="mapTooltip" class="map-tooltip"></div>
-        </div>
-      </section>
+          <div style="position: relative;">
+            <svg id="worldSvg" class="map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
+              <g id="mapViewport" class="map-viewport-animated">
+                <g id="countriesLayer"></g>
+                <g id="beaconsLayer"></g>
+              </g>
+            </svg>
+            <div id="mapTooltip" class="map-tooltip"></div>
+          </div>
+        </section>
 
-      <!-- Severe & Medium Patient Alerts Triage Table -->
+        <!-- Country Patient Data Inspector Panel -->
+        <aside class="country-panel">
+          <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+            <div>
+              <h3 id="panelTitle" style="font-size: 1.08rem;">Global Patient Overview</h3>
+              <div id="panelSubtitle" style="font-size: 0.8rem; color: var(--muted);">
+                Click any country on the map to zoom in and inspect all patient records.
+              </div>
+            </div>
+            <button id="clearCountryBtn" class="btn btn-secondary btn-sm" style="display:none;">Show All</button>
+          </div>
+
+          <div id="countryStatsBox" style="background:var(--surface-2);border:1px solid var(--border);border-radius:8px;padding:10px;margin-top:10px;font-size:0.8rem;display:none;"></div>
+
+          <div id="countryPatientsList" class="country-patients-scroll">
+            <div style="color:var(--muted);font-size:0.85rem;">Loading patient records...</div>
+          </div>
+        </aside>
+      </div>
+
+      <!-- Full Patient Alerts Triage Table -->
       <section class="card">
         <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
           <div>
-            <h2 style="font-size: 1.2rem;">Live Patient Alerts &amp; Severe Case Triage</h2>
+            <h2 style="font-size: 1.2rem;">All Patient Submissions &amp; Triage Queue</h2>
             <p style="font-size: 0.84rem; color: var(--muted);">
-              Severe patient submissions (CRITICAL / HIGH) appear automatically at the top in real time.
+              Click any row's <strong>Zoom</strong> button to focus the world map on that patient's country.
             </p>
           </div>
-          <div style="display: flex; gap: 8px;">
+          <div style="display: flex; gap: 8px; flex-wrap: wrap;">
             <button class="btn btn-secondary btn-sm alert-filter" data-sev="ALL">All Submissions</button>
             <button class="btn btn-danger btn-sm alert-filter" data-sev="SEVERE">Severe Only (Red)</button>
             <button class="btn btn-secondary btn-sm alert-filter" data-sev="MEDIUM">Medium Only (Yellow)</button>
@@ -115,7 +163,7 @@
                 <th>Symptoms &amp; Vitals</th>
                 <th>ML Predictions (LR / RF / LSTM)</th>
                 <th>Risk</th>
-                <th>Triage Action</th>
+                <th>Actions</th>
               </tr>
             </thead>
             <tbody id="alertsBody">
@@ -154,6 +202,10 @@
     let activeMapFilter = "ALL";
     let activeAlertFilter = "ALL";
     let selectedIso = null;
+    let selectedCountryName = null;
+    let soundEnabled = true;
+    let lastMaxAlertId = 0;
+    let latestUrgentAlert = null;
 
     // SVG Pan & Zoom state
     let zoomScale = 1.0;
@@ -161,6 +213,35 @@
     let panY = 0;
     let isDragging = false;
     let dragStart = { x: 0, y: 0 };
+
+    function escapeHtml(val) {
+      return String(val ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function playAlertChime() {
+      if (!soundEnabled) return;
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        [880, 1174].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = "sine";
+          osc.frequency.value = freq;
+          gain.gain.setValueAtTime(0.08, ctx.currentTime + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + i * 0.14 + 0.25);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(ctx.currentTime + i * 0.14);
+          osc.stop(ctx.currentTime + i * 0.14 + 0.26);
+        });
+      } catch (_) {}
+    }
 
     function projectLonLat(lon, lat) {
       const x = ((lon + 180) / 360) * 1000;
@@ -179,12 +260,8 @@
 
     function geometryToPath(geom) {
       if (!geom) return "";
-      if (geom.type === "Polygon") {
-        return geom.coordinates.map(ringToPath).join(" ");
-      }
-      if (geom.type === "MultiPolygon") {
-        return geom.coordinates.map((poly) => poly.map(ringToPath).join(" ")).join(" ");
-      }
+      if (geom.type === "Polygon") return geom.coordinates.map(ringToPath).join(" ");
+      if (geom.type === "MultiPolygon") return geom.coordinates.map((p) => p.map(ringToPath).join(" ")).join(" ");
       return "";
     }
 
@@ -219,6 +296,85 @@
       return "#065f46";
     }
 
+    function applyViewportTransform(animate = true) {
+      const vp = document.getElementById("mapViewport");
+      if (animate) {
+        vp.classList.add("map-viewport-animated");
+      } else {
+        vp.classList.remove("map-viewport-animated");
+      }
+      vp.setAttribute("transform", `translate(${panX.toFixed(1)}, ${panY.toFixed(1)}) scale(${zoomScale.toFixed(3)})`);
+      const badge = document.getElementById("zoomFocusBadge");
+      if (selectedIso) {
+        badge.textContent = `Focused: ${selectedCountryName || selectedIso} (${selectedIso}) • ${zoomScale.toFixed(1)}x zoom`;
+      } else {
+        badge.textContent = `Click any country to zoom in & view all patient data (${zoomScale.toFixed(1)}x)`;
+      }
+    }
+
+    function zoomToPoint(cx, cy, scale) {
+      zoomScale = Math.max(1.0, Math.min(5.0, scale));
+      if (zoomScale <= 1.01) {
+        zoomScale = 1.0;
+        panX = 0;
+        panY = 0;
+      } else {
+        panX = 500 - cx * zoomScale;
+        panY = 250 - cy * zoomScale;
+        // Clamp pan so map stays inside viewport bounds
+        panX = Math.min(0, Math.max(1000 * (1 - zoomScale), panX));
+        panY = Math.min(0, Math.max(500 * (1 - zoomScale), panY));
+      }
+      applyViewportTransform(true);
+    }
+
+    function resetMapZoom() {
+      selectedIso = null;
+      selectedCountryName = null;
+      zoomScale = 1.0;
+      panX = 0;
+      panY = 0;
+      applyViewportTransform(true);
+      renderMap();
+      renderCountryPanel();
+      renderAlerts();
+    }
+
+    function selectAndZoomCountry(iso, fallbackLon = null, fallbackLat = null) {
+      if (selectedIso === iso && zoomScale > 1.2) {
+        resetMapZoom();
+        return;
+      }
+      selectedIso = iso;
+      const info = mapState.countries[iso];
+      const feat = geoFeatures.find((f) => f.id === iso);
+      selectedCountryName = info ? info.name : (feat?.properties?.name || iso);
+
+      const pathEl = document.querySelector(`path[data-iso="${iso}"]`);
+      if (pathEl) {
+        const bbox = pathEl.getBBox();
+        // Guard against antimeridian-wrapping countries (like RUS/FJI) whose bbox spans nearly full width
+        if (bbox.width > 0 && bbox.width < 650 && bbox.height > 0) {
+          const cx = bbox.x + bbox.width / 2;
+          const cy = bbox.y + bbox.height / 2;
+          const targetScale = Math.max(2.2, Math.min(4.8, Math.min(620 / bbox.width, 320 / bbox.height)));
+          zoomToPoint(cx, cy, targetScale);
+        } else if (fallbackLon !== null && fallbackLat !== null) {
+          const [cx, cy] = projectLonLat(fallbackLon, fallbackLat);
+          zoomToPoint(cx, cy, 2.5);
+        } else {
+          zoomToPoint(680, 120, 2.2);
+        }
+      } else if (fallbackLon !== null && fallbackLat !== null) {
+        const [cx, cy] = projectLonLat(fallbackLon, fallbackLat);
+        zoomToPoint(cx, cy, 3.0);
+      }
+
+      renderMap();
+      renderCountryPanel();
+      renderAlerts();
+    }
+
     function renderMap() {
       const countriesLayer = document.getElementById("countriesLayer");
       const beaconsLayer = document.getElementById("beaconsLayer");
@@ -229,11 +385,12 @@
         const iso = feat.id;
         const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
         path.setAttribute("d", geometryToPath(feat.geometry));
+        path.setAttribute("data-iso", iso);
         path.setAttribute("class", "country-shape");
         path.setAttribute("fill", countryFillColor(iso));
         if (selectedIso === iso) {
           path.setAttribute("stroke", "#38bdf8");
-          path.setAttribute("stroke-width", "1.5");
+          path.setAttribute("stroke-width", (1.6 / zoomScale).toFixed(2));
         }
 
         path.addEventListener("mousemove", (e) => {
@@ -246,13 +403,14 @@
           const liveMod = info ? info.live_moderate : 0;
 
           tooltip.innerHTML = `
-            <strong style="font-size:0.92rem;color:white;">${cname} (${iso})</strong>
+            <strong style="font-size:0.92rem;color:white;">${escapeHtml(cname)} (${escapeHtml(iso)})</strong>
             <div style="margin-top:4px;color:var(--muted);">
               OWID Total Cases: <strong style="color:var(--text);">${cases}</strong><br/>
               OWID New Cases: <strong style="color:var(--text);">${newCases}</strong><br/>
               Vaccination: <strong style="color:var(--text);">${vax}</strong><br/>
-              <span style="color:#fca5a5;">Severe Live Alerts: <strong>${liveCrit}</strong></span><br/>
-              <span style="color:#fcd34d;">Medium Live Alerts: <strong>${liveMod}</strong></span>
+              <span style="color:#fca5a5;">Severe Live Patients: <strong>${liveCrit}</strong></span><br/>
+              <span style="color:#fcd34d;">Medium Live Patients: <strong>${liveMod}</strong></span><br/>
+              <span style="color:#38bdf8;font-size:0.76rem;">Click to zoom in &amp; inspect patients</span>
             </div>`;
           const rect = document.getElementById("worldSvg").getBoundingClientRect();
           tooltip.style.left = `${Math.min(rect.width - 230, e.clientX - rect.left + 14)}px`;
@@ -264,16 +422,15 @@
           tooltip.style.display = "none";
         });
 
-        path.addEventListener("click", () => {
-          selectedIso = selectedIso === iso ? null : iso;
-          renderMap();
-          renderAlerts();
+        path.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectAndZoomCountry(iso);
         });
 
         countriesLayer.appendChild(path);
       });
 
-      // Pulsing Red & Yellow Beacon Lights for Live Patient Hotspots
+      // Pulsing Red & Yellow Beacon Lights
       beaconsLayer.innerHTML = "";
       mapState.hotspots.forEach((h) => {
         if (activeMapFilter === "SEVERE" && h.light !== "RED") return;
@@ -296,32 +453,182 @@
         const core = document.createElementNS("http://www.w3.org/2000/svg", "circle");
         core.setAttribute("cx", cx);
         core.setAttribute("cy", cy);
-        core.setAttribute("r", h.light === "RED" ? "5.2" : h.light === "YELLOW" ? "4.6" : "3.6");
-        core.setAttribute(
-          "fill",
-          h.light === "RED" ? "#ef4444" : h.light === "YELLOW" ? "#f59e0b" : "#10b981"
-        );
+        const baseR = h.light === "RED" ? 5.2 : h.light === "YELLOW" ? 4.6 : 3.6;
+        core.setAttribute("r", (baseR / Math.sqrt(zoomScale)).toFixed(2));
+        core.setAttribute("fill", h.light === "RED" ? "#ef4444" : h.light === "YELLOW" ? "#f59e0b" : "#10b981");
         core.setAttribute("stroke", "#ffffff");
-        core.setAttribute("stroke-width", "1.2");
+        core.setAttribute("stroke-width", (1.2 / Math.sqrt(zoomScale)).toFixed(2));
 
-        g.addEventListener("click", () => {
-          selectedIso = selectedIso === h.iso_code ? null : h.iso_code;
-          renderMap();
-          renderAlerts();
+        g.addEventListener("click", (e) => {
+          e.stopPropagation();
+          selectAndZoomCountry(h.iso_code, h.lon, h.lat);
         });
 
         g.appendChild(core);
         beaconsLayer.appendChild(g);
       });
 
-      applyViewportTransform();
+      applyViewportTransform(false);
     }
 
-    function applyViewportTransform() {
-      document
-        .getElementById("mapViewport")
-        .setAttribute("transform", `translate(${panX}, ${panY}) scale(${zoomScale})`);
+    function renderCountryPanel() {
+      const titleEl = document.getElementById("panelTitle");
+      const subEl = document.getElementById("panelSubtitle");
+      const statsEl = document.getElementById("countryStatsBox");
+      const listEl = document.getElementById("countryPatientsList");
+      const clearBtn = document.getElementById("clearCountryBtn");
+
+      let patients = allAlerts;
+      if (selectedIso) {
+        patients = allAlerts.filter((a) => a.country_code === selectedIso);
+        const info = mapState.countries[selectedIso];
+        const cname = selectedCountryName || (info ? info.name : selectedIso);
+        titleEl.textContent = `${cname} (${selectedIso}) — All Patient Data`;
+        subEl.textContent = `${patients.length} patient submission(s) recorded in ${cname}`;
+        clearBtn.style.display = "inline-flex";
+
+        if (info) {
+          statsEl.style.display = "block";
+          statsEl.innerHTML = `
+            <div style="display:grid;grid-template-columns:repeat(2,1fr);gap:6px;">
+              <div>OWID Cases: <strong>${info.total_cases.toLocaleString()}</strong></div>
+              <div>OWID Deaths: <strong>${info.total_deaths.toLocaleString()}</strong></div>
+              <div>Vaccination: <strong>${info.vaccination_pct}%</strong></div>
+              <div>Baseline CFR: <strong>${info.cfr_pct}%</strong></div>
+            </div>`;
+        } else {
+          statsEl.style.display = "none";
+        }
+      } else {
+        titleEl.textContent = "Global Patient Inspector";
+        subEl.textContent = `Showing all ${allAlerts.length} live patient screenings (click a country to zoom & filter)`;
+        statsEl.style.display = "none";
+        clearBtn.style.display = "none";
+      }
+
+      if (!patients.length) {
+        listEl.innerHTML = `
+          <div style="color:var(--muted);padding:16px 0;font-size:0.86rem;">
+            No patient submissions recorded for this country yet. OWID baseline statistics are shown above.
+          </div>`;
+        return;
+      }
+
+      listEl.innerHTML = patients
+        .map((p) => {
+          const cardCls =
+            p.risk_tier === "CRITICAL" || p.risk_tier === "HIGH"
+              ? "severe"
+              : p.risk_tier === "MODERATE"
+              ? "medium"
+              : "";
+          const syms = [
+            p.cough ? "Dry Cough" : null,
+            p.fatigue ? "Fatigue" : null,
+            p.shortness_of_breath ? "Shortness of Breath" : null,
+            p.loss_of_taste_smell ? "Loss of Taste/Smell" : null,
+            p.sore_throat ? "Sore Throat" : null,
+            p.headache ? "Headache" : null,
+            p.running_nose ? "Running Nose" : null,
+            p.gastrointestinal ? "GI Symptoms" : null,
+            p.prior_exposure ? "COVID Exposure" : null,
+          ]
+            .filter(Boolean)
+            .join(", ") || "None";
+
+          const precautionsHtml = (p.precautions || [])
+            .map((item) => `<li>${escapeHtml(item)}</li>`)
+            .join("");
+
+          return `
+            <div class="patient-detail-card ${cardCls}">
+              <div style="display:flex;justify-content:space-between;align-items:start;gap:8px;">
+                <div>
+                  <strong style="font-size:0.94rem;">${escapeHtml(p.patient_name)}</strong>
+                  <div style="color:var(--muted);font-size:0.78rem;">
+                    ${p.patient_age ? p.patient_age + "y • " : ""}${p.patient_gender || ""}
+                    ${p.patient_email ? " • " + escapeHtml(p.patient_email) : ""}
+                    <br/>${escapeHtml(p.city ? p.city + ", " : "")}${escapeHtml(p.country)} • ${new Date(p.created_at).toLocaleString()}
+                  </div>
+                </div>
+                ${tierPill(p.risk_tier)}
+              </div>
+
+              <div style="margin-top:8px;">
+                <span style="color:var(--muted);">Problem:</span>
+                <strong>"${escapeHtml(p.chief_problem)}"</strong>
+              </div>
+              ${p.symptom_notes ? `<div style="color:var(--muted);margin-top:2px;">Notes: ${escapeHtml(p.symptom_notes)}</div>` : ""}
+
+              <div style="margin-top:6px;">
+                <span style="color:var(--muted);">Symptoms:</span> ${escapeHtml(syms)}
+              </div>
+              <div style="margin-top:4px;color:var(--muted);">
+                Vitals: <strong style="color:var(--text);">${p.fever_temp_c}°C</strong> |
+                SpO2 <strong style="color:${p.oxygen_saturation_spo2 < 94 ? "#fca5a5" : "var(--text)"};">${p.oxygen_saturation_spo2}%</strong> |
+                HR <strong style="color:var(--text);">${p.heart_rate_bpm} bpm</strong> |
+                Onset ${p.days_since_onset}d
+                ${p.vaccination_doses !== undefined && p.vaccination_doses !== null ? ` | Vax ${p.vaccination_doses}doses` : ""}
+              </div>
+              <div style="margin-top:4px;color:var(--muted);">
+                ML: Ensemble <strong style="color:white;">${(p.ensemble_prob * 100).toFixed(1)}%</strong>
+                (LR ${(p.lr_prob * 100).toFixed(0)}% • RF ${(p.rf_prob * 100).toFixed(0)}% • LSTM ${(p.lstm_prob * 100).toFixed(0)}%)
+              </div>
+
+              <details style="margin-top:6px;">
+                <summary style="cursor:pointer;color:var(--primary);font-size:0.8rem;">View Prescribed Precautions &amp; Actions (${p.admin_status})</summary>
+                <ul style="padding-left:16px;margin-top:5px;color:var(--text);">${precautionsHtml}</ul>
+                <div style="display:flex;gap:6px;margin-top:8px;">
+                  <button class="btn btn-secondary btn-sm" onclick="updateStatus(${p.id}, 'REVIEWED')">Mark Reviewed</button>
+                  <button class="btn btn-danger btn-sm" onclick="updateStatus(${p.id}, 'DISPATCHED')">Dispatch Support</button>
+                </div>
+              </details>
+            </div>`;
+        })
+        .join("");
     }
+
+    function renderNotifications() {
+      const severePending = allAlerts.filter((a) => a.is_severe_alert && a.admin_status === "PENDING");
+      const badge = document.getElementById("notifBadge");
+      badge.textContent = severePending.length;
+
+      const listEl = document.getElementById("notifList");
+      const urgentBanner = document.getElementById("urgentBanner");
+      const urgentText = document.getElementById("urgentText");
+
+      if (!severePending.length) {
+        listEl.innerHTML = `<div style="margin-top:8px;">All severe cases have been triaged.</div>`;
+        urgentBanner.classList.remove("show");
+        latestUrgentAlert = null;
+        return;
+      }
+
+      latestUrgentAlert = severePending[0];
+      urgentText.textContent = `${latestUrgentAlert.patient_name} (${latestUrgentAlert.country}) — "${latestUrgentAlert.chief_problem}" (SpO2 ${latestUrgentAlert.oxygen_saturation_spo2}%, ${latestUrgentAlert.risk_tier})`;
+      urgentBanner.classList.add("show");
+
+      listEl.innerHTML = severePending
+        .map(
+          (a) => `
+          <div class="notif-item" onclick="inspectNotification('${escapeHtml(a.country_code)}', ${a.lon}, ${a.lat})">
+            <div style="display:flex;justify-content:space-between;align-items:center;">
+              <strong>${escapeHtml(a.patient_name)} (${escapeHtml(a.country)})</strong>
+              ${tierPill(a.risk_tier)}
+            </div>
+            <div style="color:var(--text);margin-top:4px;">"${escapeHtml(a.chief_problem)}"</div>
+            <div style="color:var(--muted);font-size:0.76rem;margin-top:3px;">
+              Temp ${a.fever_temp_c}°C • SpO2 ${a.oxygen_saturation_spo2}% • Click to zoom
+            </div>
+          </div>`
+        )
+        .join("");
+    }
+
+    window.inspectNotification = function (iso, lon, lat) {
+      document.getElementById("notifDropdown").classList.remove("open");
+      selectAndZoomCountry(iso, lon, lat);
+    };
 
     function renderKPIs() {
       const t = mapState.totals || {};
@@ -357,6 +664,9 @@
             r.shortness_of_breath ? "Shortness of Breath" : null,
             r.loss_of_taste_smell ? "Loss of Taste/Smell" : null,
             r.sore_throat ? "Sore Throat" : null,
+            r.headache ? "Headache" : null,
+            r.running_nose ? "Running Nose" : null,
+            r.gastrointestinal ? "GI" : null,
           ]
             .filter(Boolean)
             .join(", ") || "None reported";
@@ -371,15 +681,17 @@
           return `
             <tr style="${rowHighlight}">
               <td>
-                <strong>${r.country}</strong>${r.city ? " • " + r.city : ""}<br/>
+                <strong>${escapeHtml(r.country)}</strong>${r.city ? " • " + escapeHtml(r.city) : ""}<br/>
                 <span style="color:var(--muted);font-size:0.78rem;">${new Date(r.created_at).toLocaleString()}</span>
               </td>
               <td>
-                <strong>${r.patient_name}</strong><br/>
-                <span style="color:#e2e8f0;font-size:0.84rem;">"${r.chief_problem}"</span>
+                <strong>${escapeHtml(r.patient_name)}</strong>
+                ${r.patient_age ? `<span style="color:var(--muted);font-size:0.78rem;">(${r.patient_age}y, ${escapeHtml(r.patient_gender || "")})</span>` : ""}
+                <br/>
+                <span style="color:#e2e8f0;font-size:0.84rem;">"${escapeHtml(r.chief_problem)}"</span>
               </td>
               <td>
-                <div style="font-size:0.83rem;">${syms}</div>
+                <div style="font-size:0.83rem;">${escapeHtml(syms)}</div>
                 <div style="color:var(--muted);font-size:0.8rem;margin-top:3px;">
                   Temp: <strong>${r.fever_temp_c}°C</strong> • SpO2: <strong>${r.oxygen_saturation_spo2}%</strong> • HR: ${r.heart_rate_bpm}
                 </div>
@@ -394,6 +706,7 @@
               </td>
               <td>
                 <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-sm" onclick="inspectNotification('${escapeHtml(r.country_code)}', ${r.lon}, ${r.lat})">Zoom</button>
                   <button class="btn btn-secondary btn-sm" onclick="updateStatus(${r.id}, 'REVIEWED')">Review</button>
                   <button class="btn btn-danger btn-sm" onclick="updateStatus(${r.id}, 'DISPATCHED')">Dispatch</button>
                 </div>
@@ -410,12 +723,32 @@
         body: JSON.stringify({ admin_status: statusVal }),
       });
       if (res.ok) {
-        await refreshDashboard();
+        await refreshDashboard(false);
       }
     }
     window.updateStatus = updateStatus;
 
-    async function refreshDashboard() {
+    function notifyAdminOfSevere(screening) {
+      if (!screening) return;
+      const isSevere = screening.risk_tier === "CRITICAL" || screening.risk_tier === "HIGH";
+      if (isSevere) {
+        playAlertChime();
+      }
+      const toast = document.getElementById("liveToast");
+      toast.style.borderColor = isSevere ? "#ef4444" : "#f59e0b";
+      toast.innerHTML = `
+        <strong>${isSevere ? "URGENT " : ""}LIVE ${screening.risk_tier} ALERT — ${escapeHtml(screening.country)}</strong><br/>
+        <span>${escapeHtml(screening.patient_name)}: "${escapeHtml(screening.chief_problem)}" (SpO2 ${screening.oxygen_saturation_spo2}%)</span>
+        <div style="margin-top:8px;">
+          <button class="btn btn-danger btn-sm" onclick="inspectNotification('${escapeHtml(screening.country_code)}', ${screening.lon}, ${screening.lat})">
+            Zoom to ${escapeHtml(screening.country)}
+          </button>
+        </div>`;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 8000);
+    }
+
+    async function refreshDashboard(checkNew = true) {
       const [mapRes, alertsRes] = await Promise.all([
         fetch("/api/admin/world-map"),
         fetch("/api/admin/alerts"),
@@ -426,9 +759,22 @@
       }
       mapState = await mapRes.json();
       const alertsData = await alertsRes.json();
-      allAlerts = alertsData.alerts || [];
+      const fetched = alertsData.alerts || [];
+
+      const maxId = fetched.reduce((acc, item) => Math.max(acc, item.id), 0);
+      if (checkNew && lastMaxAlertId > 0 && maxId > lastMaxAlertId) {
+        const newest = fetched.filter((a) => a.id > lastMaxAlertId);
+        newest.forEach((item) => {
+          if (item.is_severe_alert) notifyAdminOfSevere(item);
+        });
+      }
+      lastMaxAlertId = Math.max(lastMaxAlertId, maxId);
+      allAlerts = fetched;
+
       renderKPIs();
       renderMap();
+      renderCountryPanel();
+      renderNotifications();
       renderAlerts();
     }
 
@@ -458,19 +804,6 @@
         </div>`;
     }
 
-    function showToast(screening) {
-      const toast = document.getElementById("liveToast");
-      const sevLabel = screening.risk_tier;
-      toast.style.borderColor =
-        sevLabel === "CRITICAL" || sevLabel === "HIGH" ? "#ef4444" : "#f59e0b";
-      toast.innerHTML = `
-        <strong>LIVE ${sevLabel} ALERT — ${screening.country}</strong><br/>
-        <span>${screening.patient_name}: "${screening.chief_problem}" (SpO2 ${screening.oxygen_saturation_spo2}%)</span>
-      `;
-      toast.classList.add("show");
-      setTimeout(() => toast.classList.remove("show"), 6500);
-    }
-
     function connectWebSocket() {
       const proto = window.location.protocol === "https:" ? "wss" : "ws";
       const ws = new WebSocket(`${proto}://${window.location.host}/ws/admin`);
@@ -482,9 +815,12 @@
       ws.onmessage = async (event) => {
         const msg = JSON.parse(event.data);
         if (msg.type === "new_screening" && msg.screening) {
-          showToast(msg.screening);
+          if (msg.screening.id > lastMaxAlertId) {
+            lastMaxAlertId = msg.screening.id;
+          }
+          notifyAdminOfSevere(msg.screening);
         }
-        await refreshDashboard();
+        await refreshDashboard(false);
       };
       ws.onclose = () => {
         badge.innerHTML = `<span class="live-dot" style="background:#f59e0b;box-shadow:none;"></span> RECONNECTING...`;
@@ -519,21 +855,33 @@
       });
     });
 
+    document.getElementById("clearCountryBtn").addEventListener("click", resetMapZoom);
+    document.getElementById("zoomResetBtn").addEventListener("click", resetMapZoom);
+
     document.getElementById("zoomInBtn").addEventListener("click", () => {
-      zoomScale = Math.min(4.0, zoomScale * 1.25);
-      applyViewportTransform();
+      const centerX = (500 - panX) / zoomScale;
+      const centerY = (250 - panY) / zoomScale;
+      zoomToPoint(centerX, centerY, zoomScale * 1.35);
     });
+
     document.getElementById("zoomOutBtn").addEventListener("click", () => {
-      zoomScale = Math.max(1.0, zoomScale / 1.25);
-      if (zoomScale === 1.0) { panX = 0; panY = 0; }
-      applyViewportTransform();
-    });
-    document.getElementById("zoomResetBtn").addEventListener("click", () => {
-      zoomScale = 1.0; panX = 0; panY = 0; selectedIso = null;
-      renderMap(); renderAlerts();
+      const centerX = (500 - panX) / zoomScale;
+      const centerY = (250 - panY) / zoomScale;
+      zoomToPoint(centerX, centerY, zoomScale / 1.35);
     });
 
     const svgEl = document.getElementById("worldSvg");
+    svgEl.addEventListener("wheel", (e) => {
+      e.preventDefault();
+      const rect = svgEl.getBoundingClientRect();
+      const svgX = ((e.clientX - rect.left) / rect.width) * 1000;
+      const svgY = ((e.clientY - rect.top) / rect.height) * 500;
+      const mapX = (svgX - panX) / zoomScale;
+      const mapY = (svgY - panY) / zoomScale;
+      const factor = e.deltaY < 0 ? 1.25 : 0.8;
+      zoomToPoint(mapX, mapY, zoomScale * factor);
+    }, { passive: false });
+
     svgEl.addEventListener("mousedown", (e) => {
       isDragging = true;
       dragStart = { x: e.clientX - panX, y: e.clientY - panY };
@@ -542,11 +890,27 @@
       if (!isDragging) return;
       panX = e.clientX - dragStart.x;
       panY = e.clientY - dragStart.y;
-      applyViewportTransform();
+      applyViewportTransform(false);
     });
     window.addEventListener("mouseup", () => { isDragging = false; });
 
-    document.getElementById("refreshBtn").addEventListener("click", refreshDashboard);
+    document.getElementById("notifBellBtn").addEventListener("click", () => {
+      document.getElementById("notifDropdown").classList.toggle("open");
+    });
+
+    document.getElementById("soundToggleBtn").addEventListener("click", (e) => {
+      e.stopPropagation();
+      soundEnabled = !soundEnabled;
+      e.target.textContent = soundEnabled ? "🔊 Sound On" : "🔇 Muted";
+    });
+
+    document.getElementById("urgentInspectBtn").addEventListener("click", () => {
+      if (latestUrgentAlert) {
+        selectAndZoomCountry(latestUrgentAlert.country_code, latestUrgentAlert.lon, latestUrgentAlert.lat);
+      }
+    });
+
+    document.getElementById("refreshBtn").addEventListener("click", () => refreshDashboard(false));
     document.getElementById("logoutBtn").addEventListener("click", async () => {
       await fetch("/api/auth/logout", { method: "POST" });
       window.location.href = "/";
@@ -567,9 +931,11 @@
         geoFeatures = geo.features || [];
       }
 
-      await refreshDashboard();
+      await refreshDashboard(false);
       await loadAnalytics();
       connectWebSocket();
+      // Background sync fallback every 4 seconds to guarantee live severe notifications
+      setInterval(() => refreshDashboard(true), 4000);
     }
 
     bootAdmin();

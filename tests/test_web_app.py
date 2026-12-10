@@ -125,8 +125,13 @@ def test_severe_patient_screening_escalates_to_admin_world_map(isolated_client):
     assert world_map["countries"]["FRA"]["severity_color"] == "RED"
     assert world_map["countries"]["FRA"]["live_critical"] >= 1
 
-    alerts = isolated_client.get("/api/admin/alerts?severity=SEVERE").json()["alerts"]
-    assert any(a["patient_name"] == "Asha Nair" and a["risk_tier"] == "CRITICAL" for a in alerts)
+    alerts = isolated_client.get("/api/admin/alerts?severity=SEVERE&country_code=FRA").json()["alerts"]
+    assert any(
+        a["patient_name"] == "Asha Nair"
+        and a["risk_tier"] == "CRITICAL"
+        and a["patient_age"] == 66
+        for a in alerts
+    )
 
     # 5. Admin marks alert as DISPATCHED
     patch = isolated_client.patch(

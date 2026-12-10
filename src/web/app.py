@@ -535,6 +535,7 @@ def api_admin_world_map(_: Dict[str, Any] = Depends(require_admin_user)):
 @app.get("/api/admin/alerts")
 def api_admin_alerts(
     severity: Optional[str] = None,
+    country_code: Optional[str] = None,
     _: Dict[str, Any] = Depends(require_admin_user),
 ):
     """Return patient alerts for the Admin triage queue."""
@@ -543,6 +544,9 @@ def api_admin_alerts(
         rows = [r for r in rows if r["risk_tier"] in {"CRITICAL", "HIGH"}]
     elif severity == "MEDIUM":
         rows = [r for r in rows if r["risk_tier"] == "MODERATE"]
+    if country_code:
+        code_upper = country_code.strip().upper()
+        rows = [r for r in rows if r["country_code"].upper() == code_upper]
     return {"alerts": rows}
 
 

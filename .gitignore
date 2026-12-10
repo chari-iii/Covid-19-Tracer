@@ -45,3 +45,8 @@ Thumbs.db
 # Large binary model checkpoints (keep sample outputs/figures and reports, or regenerate via main.py)
 outputs/models/*.joblib
 outputs/models/*.npz
+
+# Runtime local web database & signing secret
+data/covid_tracer.db
+data/.session_secret
+

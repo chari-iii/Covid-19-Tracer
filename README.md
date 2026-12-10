@@ -1,16 +1,20 @@
 # COVID-19 Tracer
 
-An end-to-end epidemiological tracking, machine learning forecasting, and patient identification system built with **Python, Pandas, NumPy, Scikit-Learn, and Matplotlib**.
+An end-to-end epidemiological tracking, machine learning prediction, patient screening, and live global surveillance web platform built with **Python, FastAPI, Pandas, NumPy, Scikit-Learn, and Matplotlib**.
 
 ## Project Highlights
 
-- **Data Collection & Cleaning (`Pandas`, `NumPy`)**:
-  - Collects multi-country COVID-19 time-series tracking data (2024–2025 across 6 countries, 4,386 cleaned daily records) and clinical patient screening records (2,500 cleaned patients).
-  - Normalizes mixed date formats and gender strings, deduplicates records, repairs negative reporting anomalies and physiological outliers, imputes missing values, and engineers 7-day/14-day moving averages, weekly growth rates, Case Fatality Rates (CFR), recovery rates, hypoxia flags, and 5-day symptom progression slopes.
+- **Real Downloaded Datasets + Data Cleaning (`Pandas`, `NumPy`)**:
+  - Downloads and cleans **Our World in Data** global country snapshots ([owid_world_latest_raw.csv](data/raw/owid_world_latest_raw.csv) — 234 sovereign countries cleaned into `world_map_baseline.csv`), a public 5,434-row COVID-19 symptom dataset ([public_covid_symptoms_raw.csv](data/raw/public_covid_symptoms_raw.csv)), plus 2024–2025 multi-country time-series (4,386 cleaned daily rows) and 2,500 clinical patient screening records.
+  - Normalizes mixed date formats and gender labels, deduplicates rows, repairs negative reporting glitches and vital outliers, imputes missing values, and engineers rolling averages, growth rates, Case Fatality Rates (CFR), recovery rates, hypoxia flags, and 5-day symptom progression slopes.
 - **Machine Learning Prediction & Trend Analysis (`Linear Regression`, `Random Forest`, `LSTM`)**:
-  - **Epidemiological Forecasting**: Trains Linear Regression, Random Forest Regressor, and a custom **pure-NumPy LSTM** (with Backpropagation Through Time and Adam optimization) on 14-day sliding windows to predict daily cases and produce 14-day ahead forecasts.
-  - **Patient Identification & Precaution Advisory**: Trains Linear Regression, Random Forest Classifier, and LSTM (on 5-day clinical symptom sequences) to identify COVID-19 positive patients, stratify risk tiers (`LOW`, `MODERATE`, `HIGH`, `CRITICAL`), and generate tailored medical precautions.
-- **Data Visualizations (`Matplotlib`)**: Generates 4 multi-panel analytical figures presenting global/country curves, CFR vs. vaccination coverage, correlation matrices, ML forecast comparisons, LSTM convergence, and clinical vital separation.
+  - **Epidemiological Forecasting**: Trains Linear Regression, Random Forest Regressor, and a custom **pure-NumPy LSTM** (BPTT + Adam) on 14-day sliding windows to predict daily cases and produce 14-day ahead forecasts.
+  - **Patient Identification & Precaution Advisory**: Trains Linear Regression, Random Forest Classifier, and LSTM (on 5-day symptom trajectories) to identify COVID-19 positive patients, assign clinical risk tiers (`LOW`, `MODERATE`, `HIGH`, `CRITICAL`), and prescribe tailored medical precautions.
+- **Full-Stack Web Platform (`FastAPI` + `WebSockets`)**:
+  - **Patient Sign Up & Login (`/`)**: Public registration creates `patient` accounts only (server-side RBAC enforced).
+  - **Patient Intake & Precautions (`/patient`)**: Patients describe their chief health problem, select symptoms, enter vitals (`Temp`, `SpO2`, `Heart Rate`), receive instant LR / RF / LSTM predictions and tailored precautions, and automatically escalate `HIGH` / `CRITICAL` cases to the Admin team.
+  - **Restricted Admin Command Center (`/admin`)**: Separate role-protected login (public admin signup is disabled; new admins require a secret `COVID_TRACER_ADMIN_INVITE_CODE` env var). Features a **Live Interactive World Map** highlighting most severe regions in **pulsing Red light** and medium severity in **pulsing Yellow light**, powered by real-time WebSocket updates and OWID global country data.
+- **Data Visualizations (`Matplotlib`)**: Generates 4 multi-panel analytical charts in `outputs/figures/`.
 
 ## Observed Benchmark Results
 
@@ -41,33 +45,6 @@ An end-to-end epidemiological tracking, machine learning forecasting, and patien
 | :---: | :---: |
 | ![ML Forecasting](outputs/figures/03_ml_forecasting_comparison.png) | ![Patient Identification](outputs/figures/04_patient_identification_and_precautions.png) |
 
-## Repository Structure
-
-```text
-Covid-19 Tracer/
-├── main.py                         # CLI & end-to-end pipeline orchestrator
-├── requirements.txt                # Project dependencies
-├── data/
-│   ├── raw/                        # Raw collected CSV datasets
-│   └── processed/                  # Cleaned & feature-engineered CSV datasets
-├── outputs/
-│   ├── figures/                    # Matplotlib visualizations (.png)
-│   ├── models/                     # Trained model artifacts (.joblib / .npz)
-│   └── reports/                    # JSON summary & evaluation reports
-├── src/
-│   ├── config.py                   # Paths, features, and hyperparameters
-│   ├── data_collector.py           # Dataset collection & optional OWID live fetch
-│   ├── data_cleaner.py           # Pandas/NumPy cleaning & feature engineering
-│   ├── eda_analyzer.py             # Statistical & epidemiological analysis
-│   ├── precautions.py              # Risk stratification & precaution engine
-│   ├── visualizer.py               # Matplotlib visualization suite
-│   └── models/
-│       ├── lstm_numpy.py           # Pure-NumPy LSTM with BPTT + Adam
-│       ├── forecasting.py          # LR, Random Forest, LSTM case forecasters
-│       └── patient_classifier.py   # LR, Random Forest, LSTM patient classifiers
-└── tests/                          # Pytest suite (data, BPTT gradients, ML, viz)
-```
-
 ## Quick Start
 
 1. **Install dependencies**:
@@ -75,21 +52,25 @@ Covid-19 Tracer/
    pip install -r requirements.txt
    ```
 
-2. **Run the full pipeline**:
+2. **Run the ML pipeline & data processing**:
    ```bash
    python main.py
    ```
-   Optional flags:
-   - `python main.py --country "India"` — run forecasting focused on a specific country
-   - `python main.py --fetch-online` — attempt to fetch live COVID-19 data from Our World in Data
-   - `python main.py --force-regenerate` — regenerate raw datasets from scratch
 
-3. **Screen a patient & get tailored precautions**:
+3. **Launch the interactive Web Portal** (Login, Patient Sign Up & Questionnaire, Admin Live World Map):
+   ```bash
+   python main.py --web
+   ```
+   Then open **http://127.0.0.1:8000** in your browser:
+   - **Patient Demo Account**: `demo.patient@covidtracer.local` / `Patient@2025!` (or sign up a new patient account)
+   - **Restricted Admin Account**: Configured via `COVID_TRACER_ADMIN_EMAIL` and `COVID_TRACER_ADMIN_PASSWORD` environment variables (local default for first-run setup: `admin@covidtracer.local` / `Admin@Tracer2025!`; set custom env vars before deployment).
+
+4. **CLI Patient Screening**:
    ```bash
    python main.py --screen-patient --age 58 --temp 38.9 --spo2 91 --cough 1 --fatigue 1 --sob 1 --loss-taste 1
    ```
 
-4. **Run automated tests**:
+5. **Run automated tests**:
    ```bash
    python -m pytest -v
    ```

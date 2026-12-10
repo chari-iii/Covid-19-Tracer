@@ -194,11 +194,24 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument("--days-onset", type=int, default=4)
     parser.add_argument("--vax-doses", type=int, default=2)
     parser.add_argument("--exposure", type=int, choices=[0, 1], default=1)
+    parser.add_argument(
+        "--web",
+        action="store_true",
+        help="Launch the interactive COVID-19 Tracer web portal (Login, Patient Intake, Admin Live Map).",
+    )
+    parser.add_argument("--host", type=str, default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=8000)
     return parser.parse_args()
 
 
 def main() -> None:
     args = parse_args()
+    if args.web:
+        import uvicorn
+
+        uvicorn.run("src.web.app:app", host=args.host, port=args.port, reload=False)
+        return
+
     if args.screen_patient:
         advisory = screen_single_patient(args)
         print(json.dumps(advisory, indent=2))

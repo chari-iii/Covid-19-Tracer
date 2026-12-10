@@ -12,11 +12,14 @@ import requests
 
 from src.config import (
     END_DATE,
+    OWID_WORLD_RAW_PATH,
+    PUBLIC_SYMPTOMS_RAW_PATH,
     RANDOM_SEED,
     RAW_PATIENTS_PATH,
     RAW_TIMESERIES_PATH,
     START_DATE,
     TRACKED_COUNTRIES,
+    WORLD_GEOJSON_PATH,
     ensure_directories,
 )
 
@@ -24,6 +27,15 @@ logger = logging.getLogger(__name__)
 
 OWID_COMPACT_URL = (
     "https://catalog.ourworldindata.org/garden/covid/latest/compact/compact.csv"
+)
+OWID_LATEST_URL = (
+    "https://raw.githubusercontent.com/owid/covid-19-data/master/public/data/latest/owid-covid-latest.csv"
+)
+PUBLIC_SYMPTOMS_URL = (
+    "https://raw.githubusercontent.com/safwanshamsir99/Covid19-Symptoms-Prediction/main/covid_symptom.csv"
+)
+WORLD_GEOJSON_URL = (
+    "https://raw.githubusercontent.com/holtzy/D3-graph-gallery/master/DATA/world.geojson"
 )
 
 
@@ -406,12 +418,41 @@ def fetch_owid_covid_data(
     return normalized
 
 
+def download_real_public_datasets(force: bool = False, timeout: int = 20) -> dict[str, Path]:
+    """Download real public COVID-19 datasets and world map GeoJSON into the project."""
+    ensure_directories()
+    downloaded: dict[str, Path] = {}
+
+    targets = [
+        ("owid_world_latest", OWID_LATEST_URL, OWID_WORLD_RAW_PATH),
+        ("public_covid_symptoms", PUBLIC_SYMPTOMS_URL, PUBLIC_SYMPTOMS_RAW_PATH),
+        ("world_geojson", WORLD_GEOJSON_URL, WORLD_GEOJSON_PATH),
+    ]
+    for name, url, dest in targets:
+        if dest.exists() and not force:
+            logger.info("Using cached %s dataset at %s", name, dest)
+            downloaded[name] = dest
+            continue
+        try:
+            logger.info("Downloading %s from %s...", name, url)
+            resp = requests.get(url, timeout=timeout)
+            resp.raise_for_status()
+            dest.parent.mkdir(parents=True, exist_ok=True)
+            dest.write_bytes(resp.content)
+            logger.info("Saved %s (%d bytes) to %s", name, len(resp.content), dest)
+            downloaded[name] = dest
+        except Exception as exc:
+            logger.warning("Could not download %s (%s)", name, exc)
+    return downloaded
+
+
 def collect_datasets(
     fetch_online: bool = False,
     force_regenerate: bool = False,
 ) -> Tuple[pd.DataFrame, pd.DataFrame]:
     """Collect COVID-19 time-series and patient datasets into data/raw/."""
     ensure_directories()
+    download_real_public_datasets(force=fetch_online)
 
     if fetch_online:
         try:

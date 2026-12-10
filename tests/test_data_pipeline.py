@@ -1,8 +1,15 @@
 """Tests for COVID-19 data collection, Pandas/NumPy cleaning, and EDA."""
 
 import numpy as np
+import pandas as pd
 
-from src.data_cleaner import clean_patient_data, clean_timeseries_data
+from src.config import OWID_WORLD_RAW_PATH, PUBLIC_SYMPTOMS_RAW_PATH
+from src.data_cleaner import (
+    clean_patient_data,
+    clean_public_symptoms,
+    clean_timeseries_data,
+    clean_world_baseline,
+)
 from src.data_collector import generate_raw_patients, generate_raw_timeseries
 from src.eda_analyzer import analyze_patients, analyze_timeseries
 
@@ -49,3 +56,19 @@ def test_eda_summary_outputs_expected_sections():
     assert len(ts_eda["country_summary"]) == 6
     assert 0.0 <= pat_eda["positivity_rate_pct"] <= 100.0
     assert "loss_of_taste_smell" in pat_eda["symptom_prevalence_pct"]
+
+
+def test_real_downloaded_datasets_clean_properly():
+    assert OWID_WORLD_RAW_PATH.exists()
+    assert PUBLIC_SYMPTOMS_RAW_PATH.exists()
+
+    world_df, world_audit = clean_world_baseline(pd.read_csv(OWID_WORLD_RAW_PATH))
+    assert world_audit["countries_cleaned"] > 180
+    assert set(world_df["baseline_tier"].unique()).issubset({"LOW", "MODERATE", "HIGH"})
+    assert not world_df["iso_code"].str.startswith("OWID_").any()
+
+    symp_df, symp_audit = clean_public_symptoms(pd.read_csv(PUBLIC_SYMPTOMS_RAW_PATH))
+    assert symp_audit["initial_rows"] == 5434
+    assert "covid_19" in symp_df.columns
+    assert "fatigue" in symp_df.columns
+    assert symp_df.isna().sum().sum() == 0

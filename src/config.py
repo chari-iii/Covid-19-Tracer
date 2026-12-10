@@ -12,9 +12,17 @@ OUTPUT_REPORTS_DIR = BASE_DIR / "outputs" / "reports"
 
 RAW_TIMESERIES_PATH = DATA_RAW_DIR / "covid_timeseries_raw.csv"
 RAW_PATIENTS_PATH = DATA_RAW_DIR / "covid_patients_raw.csv"
+PUBLIC_SYMPTOMS_RAW_PATH = DATA_RAW_DIR / "public_covid_symptoms_raw.csv"
+OWID_WORLD_RAW_PATH = DATA_RAW_DIR / "owid_world_latest_raw.csv"
 
 CLEAN_TIMESERIES_PATH = DATA_PROCESSED_DIR / "covid_timeseries_cleaned.csv"
 CLEAN_PATIENTS_PATH = DATA_PROCESSED_DIR / "covid_patients_cleaned.csv"
+PUBLIC_SYMPTOMS_CLEAN_PATH = DATA_PROCESSED_DIR / "public_covid_symptoms_cleaned.csv"
+WORLD_MAP_BASELINE_PATH = DATA_PROCESSED_DIR / "world_map_baseline.csv"
+
+DATABASE_PATH = BASE_DIR / "data" / "covid_tracer.db"
+WEB_STATIC_DIR = BASE_DIR / "src" / "web" / "static"
+WORLD_GEOJSON_PATH = WEB_STATIC_DIR / "world.geojson"
 
 RANDOM_SEED = 42
 
@@ -71,5 +79,6 @@ def ensure_directories() -> None:
         OUTPUT_FIGURES_DIR,
         OUTPUT_MODELS_DIR,
         OUTPUT_REPORTS_DIR,
+        WEB_STATIC_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)

@@ -16,6 +16,15 @@
       "temperature_outliers_fixed": 6,
       "spo2_outliers_fixed": 6,
       "missing_values_imputed": 186
+    },
+    "owid_world": {
+      "initial_rows": 247,
+      "countries_cleaned": 234
+    },
+    "public_symptoms": {
+      "initial_rows": 5434,
+      "unique_patterns": 466,
+      "duplicates_removed": 4968
     }
   },
   "forecast_metrics": {

@@ -11,6 +11,10 @@ import pandas as pd
 from src.config import (
     CLEAN_PATIENTS_PATH,
     CLEAN_TIMESERIES_PATH,
+    OWID_WORLD_RAW_PATH,
+    PUBLIC_SYMPTOMS_CLEAN_PATH,
+    PUBLIC_SYMPTOMS_RAW_PATH,
+    WORLD_MAP_BASELINE_PATH,
     ensure_directories,
 )
 
@@ -223,6 +227,88 @@ def clean_patient_data(raw_df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, An
     return df, audit
 
 
+def clean_world_baseline(raw_df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """Clean Our World in Data latest country snapshot for live world map visualization."""
+    df = raw_df.copy()
+    initial_rows = len(df)
+
+    # Exclude aggregate OWID_* regions (keep sovereign territories with continent & 3-letter ISO code)
+    df = df[df["continent"].notna() & (~df["iso_code"].astype(str).str.startswith("OWID_"))].copy()
+
+    numeric_cols = [
+        "total_cases",
+        "new_cases",
+        "total_deaths",
+        "total_cases_per_million",
+        "new_cases_smoothed_per_million",
+        "people_vaccinated_per_hundred",
+        "population",
+    ]
+    for col in numeric_cols:
+        if col in df.columns:
+            df[col] = pd.to_numeric(df[col], errors="coerce").fillna(0.0)
+        else:
+            df[col] = 0.0
+
+    df["cfr_pct"] = np.where(
+        df["total_cases"] > 0, (df["total_deaths"] / df["total_cases"]) * 100.0, 0.0
+    ).round(2)
+
+    # Compute normalized baseline risk index (0..100) from cases per million & CFR
+    cases_pm = df["total_cases_per_million"].to_numpy(dtype=float)
+    q_high = float(np.percentile(cases_pm[cases_pm > 0], 80)) if np.any(cases_pm > 0) else 1.0
+    q_med = float(np.percentile(cases_pm[cases_pm > 0], 45)) if np.any(cases_pm > 0) else 0.5
+    df["baseline_tier"] = np.where(
+        cases_pm >= q_high,
+        "HIGH",
+        np.where(cases_pm >= q_med, "MODERATE", "LOW"),
+    )
+
+    keep_cols = [
+        "iso_code",
+        "continent",
+        "location",
+        "last_updated_date",
+        "population",
+        "total_cases",
+        "new_cases",
+        "total_deaths",
+        "total_cases_per_million",
+        "new_cases_smoothed_per_million",
+        "people_vaccinated_per_hundred",
+        "cfr_pct",
+        "baseline_tier",
+    ]
+    cleaned = df[keep_cols].sort_values("total_cases", ascending=False).reset_index(drop=True)
+    return cleaned, {"initial_rows": initial_rows, "countries_cleaned": len(cleaned)}
+
+
+def clean_public_symptoms(raw_df: pd.DataFrame) -> Tuple[pd.DataFrame, Dict[str, Any]]:
+    """Clean downloaded public COVID-19 Yes/No symptom dataset (trailing spaces, encoding)."""
+    df = raw_df.copy()
+    initial_rows = len(df)
+    df.columns = [
+        col.strip().lower().replace(" ", "_").replace("-", "_")
+        for col in df.columns
+    ]
+    for col in df.columns:
+        df[col] = (
+            df[col]
+            .astype(str)
+            .str.strip()
+            .str.lower()
+            .map({"yes": 1, "no": 0, "1": 1, "0": 0})
+        )
+    df = df.dropna().astype(int)
+    before_dedup = len(df)
+    df = df.drop_duplicates().reset_index(drop=True)
+    return df, {
+        "initial_rows": initial_rows,
+        "unique_patterns": len(df),
+        "duplicates_removed": before_dedup - len(df),
+    }
+
+
 def run_cleaning_pipeline(
     raw_ts_df: pd.DataFrame,
     raw_pat_df: pd.DataFrame,
@@ -233,10 +319,24 @@ def run_cleaning_pipeline(
     clean_ts, ts_audit = clean_timeseries_data(raw_ts_df)
     clean_pat, pat_audit = clean_patient_data(raw_pat_df)
 
+    audits: Dict[str, Any] = {"timeseries": ts_audit, "patients": pat_audit}
+
+    if OWID_WORLD_RAW_PATH.exists():
+        clean_world, world_audit = clean_world_baseline(pd.read_csv(OWID_WORLD_RAW_PATH))
+        audits["owid_world"] = world_audit
+        if save:
+            clean_world.to_csv(WORLD_MAP_BASELINE_PATH, index=False)
+
+    if PUBLIC_SYMPTOMS_RAW_PATH.exists():
+        clean_symp, symp_audit = clean_public_symptoms(pd.read_csv(PUBLIC_SYMPTOMS_RAW_PATH))
+        audits["public_symptoms"] = symp_audit
+        if save:
+            clean_symp.to_csv(PUBLIC_SYMPTOMS_CLEAN_PATH, index=False)
+
     if save:
         clean_ts.to_csv(CLEAN_TIMESERIES_PATH, index=False)
         clean_pat.to_csv(CLEAN_PATIENTS_PATH, index=False)
         logger.info("Saved cleaned time-series to %s", CLEAN_TIMESERIES_PATH)
         logger.info("Saved cleaned patient records to %s", CLEAN_PATIENTS_PATH)
 
-    return clean_ts, clean_pat, {"timeseries": ts_audit, "patients": pat_audit}
+    return clean_ts, clean_pat, audits

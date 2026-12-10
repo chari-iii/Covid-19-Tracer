@@ -1,0 +1,578 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COVID-19 Tracer — Admin Command Center &amp; Live World Map</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge" style="background: linear-gradient(135deg, #7c3aed, #dc2626);">ADM</div>
+      <div>
+        <div>Admin Command Center <span class="pill pill-admin" style="margin-left: 6px;">RESTRICTED</span></div>
+        <div id="adminSubtitle" style="font-size: 0.75rem; color: var(--muted);">Loading administrator session...</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="wsStatus" class="pill pill-low"><span class="live-dot"></span> LIVE STREAM</span>
+      <button id="refreshBtn" class="btn btn-secondary btn-sm">Refresh</button>
+      <button id="logoutBtn" class="btn btn-danger btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Top KPI Strip -->
+    <section class="kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Countries Monitored</div>
+        <div class="kpi-value" id="kpiCountries">--</div>
+      </div>
+      <div class="kpi-card" style="border-color: rgba(239, 68, 68, 0.45);">
+        <div class="kpi-label" style="color: #fca5a5;">Critical Alerts (Red)</div>
+        <div class="kpi-value" id="kpiCritical" style="color: #ef4444;">--</div>
+      </div>
+      <div class="kpi-card" style="border-color: rgba(239, 68, 68, 0.3);">
+        <div class="kpi-label" style="color: #fda4af;">High Risk Alerts (Red)</div>
+        <div class="kpi-value" id="kpiHigh" style="color: #f87171;">--</div>
+      </div>
+      <div class="kpi-card" style="border-color: rgba(245, 158, 11, 0.4);">
+        <div class="kpi-label" style="color: #fcd34d;">Medium Risk (Yellow)</div>
+        <div class="kpi-value" id="kpiModerate" style="color: #f59e0b;">--</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Pending Severe Triage</div>
+        <div class="kpi-value" id="kpiPending" style="color: #38bdf8;">--</div>
+      </div>
+    </section>
+
+    <!-- View Tabs -->
+    <div style="display: flex; gap: 10px; margin-bottom: 18px; flex-wrap: wrap;">
+      <button class="btn btn-primary btn-sm view-switch" data-view="surveillance">Live World Map &amp; Severe Alerts</button>
+      <button class="btn btn-secondary btn-sm view-switch" data-view="analytics">ML Models &amp; Matplotlib Charts</button>
+    </div>
+
+    <!-- Surveillance View -->
+    <div id="surveillanceView">
+      <!-- Live World Map -->
+      <section class="map-shell" style="margin-bottom: 22px;">
+        <div class="map-toolbar">
+          <div>
+            <strong style="font-size: 1.05rem;">Live Global COVID-19 Severity World Map</strong>
+            <span style="color: var(--muted); font-size: 0.82rem; margin-left: 8px;">
+              OWID Country Baseline + Real-Time Patient Hotspots
+            </span>
+          </div>
+          <div class="map-legend">
+            <span><span class="legend-dot" style="background: #ef4444; box-shadow: 0 0 8px #ef4444;"></span>Most Severe (Red Light)</span>
+            <span><span class="legend-dot" style="background: #f59e0b; box-shadow: 0 0 8px #f59e0b;"></span>Medium Severity (Yellow Light)</span>
+            <span><span class="legend-dot" style="background: #10b981;"></span>Low / Baseline</span>
+          </div>
+          <div style="display: flex; gap: 6px; flex-wrap: wrap;">
+            <button class="btn btn-secondary btn-sm map-filter active" data-filter="ALL">All</button>
+            <button class="btn btn-danger btn-sm map-filter" data-filter="SEVERE">Severe Only</button>
+            <button class="btn btn-secondary btn-sm map-filter" data-filter="MEDIUM">Medium Only</button>
+            <button id="zoomInBtn" class="btn btn-secondary btn-sm">+</button>
+            <button id="zoomOutBtn" class="btn btn-secondary btn-sm">-</button>
+            <button id="zoomResetBtn" class="btn btn-secondary btn-sm">Reset</button>
+          </div>
+        </div>
+
+        <div style="position: relative;">
+          <svg id="worldSvg" class="map-svg" viewBox="0 0 1000 500" preserveAspectRatio="xMidYMid meet">
+            <g id="mapViewport">
+              <g id="countriesLayer"></g>
+              <g id="beaconsLayer"></g>
+            </g>
+          </svg>
+          <div id="mapTooltip" class="map-tooltip"></div>
+        </div>
+      </section>
+
+      <!-- Severe & Medium Patient Alerts Triage Table -->
+      <section class="card">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px; margin-bottom: 14px;">
+          <div>
+            <h2 style="font-size: 1.2rem;">Live Patient Alerts &amp; Severe Case Triage</h2>
+            <p style="font-size: 0.84rem; color: var(--muted);">
+              Severe patient submissions (CRITICAL / HIGH) appear automatically at the top in real time.
+            </p>
+          </div>
+          <div style="display: flex; gap: 8px;">
+            <button class="btn btn-secondary btn-sm alert-filter" data-sev="ALL">All Submissions</button>
+            <button class="btn btn-danger btn-sm alert-filter" data-sev="SEVERE">Severe Only (Red)</button>
+            <button class="btn btn-secondary btn-sm alert-filter" data-sev="MEDIUM">Medium Only (Yellow)</button>
+          </div>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Time &amp; Location</th>
+                <th>Patient &amp; Problem</th>
+                <th>Symptoms &amp; Vitals</th>
+                <th>ML Predictions (LR / RF / LSTM)</th>
+                <th>Risk</th>
+                <th>Triage Action</th>
+              </tr>
+            </thead>
+            <tbody id="alertsBody">
+              <tr><td colspan="6" style="color: var(--muted);">Loading live alerts...</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </div>
+
+    <!-- Analytics View -->
+    <div id="analyticsView" style="display: none;">
+      <section class="card" style="margin-bottom: 20px;">
+        <h2 style="font-size: 1.2rem; margin-bottom: 12px;">Trained ML Benchmarks (Linear Regression, Random Forest, LSTM)</h2>
+        <div id="metricsSummary" style="display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 16px;"></div>
+      </section>
+
+      <section class="card">
+        <h2 style="font-size: 1.2rem; margin-bottom: 12px;">Matplotlib Epidemiological &amp; ML Visualizations</h2>
+        <div class="figures-grid">
+          <img src="/figures/01_covid_trends_overview.png" alt="Global Trends Overview" />
+          <img src="/figures/02_country_comparison_and_correlations.png" alt="Country Benchmarks" />
+          <img src="/figures/03_ml_forecasting_comparison.png" alt="ML Forecasting Comparison" />
+          <img src="/figures/04_patient_identification_and_precautions.png" alt="Patient Identification" />
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <div id="liveToast" class="toast-banner"></div>
+
+  <script>
+    let geoFeatures = [];
+    let mapState = { countries: {}, hotspots: [], totals: {} };
+    let allAlerts = [];
+    let activeMapFilter = "ALL";
+    let activeAlertFilter = "ALL";
+    let selectedIso = null;
+
+    // SVG Pan & Zoom state
+    let zoomScale = 1.0;
+    let panX = 0;
+    let panY = 0;
+    let isDragging = false;
+    let dragStart = { x: 0, y: 0 };
+
+    function projectLonLat(lon, lat) {
+      const x = ((lon + 180) / 360) * 1000;
+      const y = ((90 - lat) / 180) * 500;
+      return [x, y];
+    }
+
+    function ringToPath(ring) {
+      return ring
+        .map((pt, idx) => {
+          const [x, y] = projectLonLat(pt[0], pt[1]);
+          return `${idx === 0 ? "M" : "L"}${x.toFixed(2)},${y.toFixed(2)}`;
+        })
+        .join(" ") + " Z";
+    }
+
+    function geometryToPath(geom) {
+      if (!geom) return "";
+      if (geom.type === "Polygon") {
+        return geom.coordinates.map(ringToPath).join(" ");
+      }
+      if (geom.type === "MultiPolygon") {
+        return geom.coordinates.map((poly) => poly.map(ringToPath).join(" ")).join(" ");
+      }
+      return "";
+    }
+
+    function tierPill(tier) {
+      const cls =
+        tier === "CRITICAL" ? "pill-critical" :
+        tier === "HIGH" ? "pill-high" :
+        tier === "MODERATE" ? "pill-moderate" : "pill-low";
+      return `<span class="pill ${cls}">${tier}</span>`;
+    }
+
+    function countryFillColor(iso) {
+      const info = mapState.countries[iso];
+      if (!info) return "#16233b";
+      const sev = info.severity_color;
+
+      if (activeMapFilter === "SEVERE") {
+        if (sev === "RED") return "#dc2626";
+        if (sev === "RED_BASELINE") return "#7f1d1d";
+        return "#131e33";
+      }
+      if (activeMapFilter === "MEDIUM") {
+        if (sev === "YELLOW") return "#d97706";
+        if (sev === "YELLOW_BASELINE") return "#78350f";
+        return "#131e33";
+      }
+
+      if (sev === "RED") return "#dc2626";
+      if (sev === "RED_BASELINE") return "#991b1b";
+      if (sev === "YELLOW") return "#d97706";
+      if (sev === "YELLOW_BASELINE") return "#92400e";
+      return "#065f46";
+    }
+
+    function renderMap() {
+      const countriesLayer = document.getElementById("countriesLayer");
+      const beaconsLayer = document.getElementById("beaconsLayer");
+      const tooltip = document.getElementById("mapTooltip");
+
+      countriesLayer.innerHTML = "";
+      geoFeatures.forEach((feat) => {
+        const iso = feat.id;
+        const path = document.createElementNS("http://www.w3.org/2000/svg", "path");
+        path.setAttribute("d", geometryToPath(feat.geometry));
+        path.setAttribute("class", "country-shape");
+        path.setAttribute("fill", countryFillColor(iso));
+        if (selectedIso === iso) {
+          path.setAttribute("stroke", "#38bdf8");
+          path.setAttribute("stroke-width", "1.5");
+        }
+
+        path.addEventListener("mousemove", (e) => {
+          const info = mapState.countries[iso];
+          const cname = info ? info.name : (feat.properties?.name || iso);
+          const cases = info ? info.total_cases.toLocaleString() : "N/A";
+          const newCases = info ? info.new_cases.toLocaleString() : "0";
+          const vax = info ? `${info.vaccination_pct}%` : "N/A";
+          const liveCrit = info ? info.live_critical + info.live_high : 0;
+          const liveMod = info ? info.live_moderate : 0;
+
+          tooltip.innerHTML = `
+            <strong style="font-size:0.92rem;color:white;">${cname} (${iso})</strong>
+            <div style="margin-top:4px;color:var(--muted);">
+              OWID Total Cases: <strong style="color:var(--text);">${cases}</strong><br/>
+              OWID New Cases: <strong style="color:var(--text);">${newCases}</strong><br/>
+              Vaccination: <strong style="color:var(--text);">${vax}</strong><br/>
+              <span style="color:#fca5a5;">Severe Live Alerts: <strong>${liveCrit}</strong></span><br/>
+              <span style="color:#fcd34d;">Medium Live Alerts: <strong>${liveMod}</strong></span>
+            </div>`;
+          const rect = document.getElementById("worldSvg").getBoundingClientRect();
+          tooltip.style.left = `${Math.min(rect.width - 230, e.clientX - rect.left + 14)}px`;
+          tooltip.style.top = `${Math.max(10, e.clientY - rect.top - 18)}px`;
+          tooltip.style.display = "block";
+        });
+
+        path.addEventListener("mouseleave", () => {
+          tooltip.style.display = "none";
+        });
+
+        path.addEventListener("click", () => {
+          selectedIso = selectedIso === iso ? null : iso;
+          renderMap();
+          renderAlerts();
+        });
+
+        countriesLayer.appendChild(path);
+      });
+
+      // Pulsing Red & Yellow Beacon Lights for Live Patient Hotspots
+      beaconsLayer.innerHTML = "";
+      mapState.hotspots.forEach((h) => {
+        if (activeMapFilter === "SEVERE" && h.light !== "RED") return;
+        if (activeMapFilter === "MEDIUM" && h.light !== "YELLOW") return;
+        if (h.light === "GREEN" && activeMapFilter !== "ALL") return;
+
+        const [cx, cy] = projectLonLat(h.lon, h.lat);
+        const g = document.createElementNS("http://www.w3.org/2000/svg", "g");
+        g.style.cursor = "pointer";
+
+        if (h.light === "RED" || h.light === "YELLOW") {
+          const ring = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+          ring.setAttribute("cx", cx);
+          ring.setAttribute("cy", cy);
+          ring.setAttribute("r", "6");
+          ring.setAttribute("class", h.light === "RED" ? "beacon-ring-red" : "beacon-ring-yellow");
+          g.appendChild(ring);
+        }
+
+        const core = document.createElementNS("http://www.w3.org/2000/svg", "circle");
+        core.setAttribute("cx", cx);
+        core.setAttribute("cy", cy);
+        core.setAttribute("r", h.light === "RED" ? "5.2" : h.light === "YELLOW" ? "4.6" : "3.6");
+        core.setAttribute(
+          "fill",
+          h.light === "RED" ? "#ef4444" : h.light === "YELLOW" ? "#f59e0b" : "#10b981"
+        );
+        core.setAttribute("stroke", "#ffffff");
+        core.setAttribute("stroke-width", "1.2");
+
+        g.addEventListener("click", () => {
+          selectedIso = selectedIso === h.iso_code ? null : h.iso_code;
+          renderMap();
+          renderAlerts();
+        });
+
+        g.appendChild(core);
+        beaconsLayer.appendChild(g);
+      });
+
+      applyViewportTransform();
+    }
+
+    function applyViewportTransform() {
+      document
+        .getElementById("mapViewport")
+        .setAttribute("transform", `translate(${panX}, ${panY}) scale(${zoomScale})`);
+    }
+
+    function renderKPIs() {
+      const t = mapState.totals || {};
+      document.getElementById("kpiCountries").textContent = t.countries_monitored ?? 0;
+      document.getElementById("kpiCritical").textContent = t.critical_alerts ?? 0;
+      document.getElementById("kpiHigh").textContent = t.high_alerts ?? 0;
+      document.getElementById("kpiModerate").textContent = t.moderate_alerts ?? 0;
+      document.getElementById("kpiPending").textContent = t.pending_severe ?? 0;
+    }
+
+    function renderAlerts() {
+      const body = document.getElementById("alertsBody");
+      let rows = allAlerts.slice();
+      if (activeAlertFilter === "SEVERE") {
+        rows = rows.filter((r) => r.risk_tier === "CRITICAL" || r.risk_tier === "HIGH");
+      } else if (activeAlertFilter === "MEDIUM") {
+        rows = rows.filter((r) => r.risk_tier === "MODERATE");
+      }
+      if (selectedIso) {
+        rows = rows.filter((r) => r.country_code === selectedIso);
+      }
+
+      if (!rows.length) {
+        body.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">No matching patient alerts.</td></tr>`;
+        return;
+      }
+
+      body.innerHTML = rows
+        .map((r) => {
+          const syms = [
+            r.cough ? "Cough" : null,
+            r.fatigue ? "Fatigue" : null,
+            r.shortness_of_breath ? "Shortness of Breath" : null,
+            r.loss_of_taste_smell ? "Loss of Taste/Smell" : null,
+            r.sore_throat ? "Sore Throat" : null,
+          ]
+            .filter(Boolean)
+            .join(", ") || "None reported";
+
+          const rowHighlight =
+            r.risk_tier === "CRITICAL" || r.risk_tier === "HIGH"
+              ? "background: rgba(239, 68, 68, 0.08);"
+              : r.risk_tier === "MODERATE"
+              ? "background: rgba(245, 158, 11, 0.06);"
+              : "";
+
+          return `
+            <tr style="${rowHighlight}">
+              <td>
+                <strong>${r.country}</strong>${r.city ? " • " + r.city : ""}<br/>
+                <span style="color:var(--muted);font-size:0.78rem;">${new Date(r.created_at).toLocaleString()}</span>
+              </td>
+              <td>
+                <strong>${r.patient_name}</strong><br/>
+                <span style="color:#e2e8f0;font-size:0.84rem;">"${r.chief_problem}"</span>
+              </td>
+              <td>
+                <div style="font-size:0.83rem;">${syms}</div>
+                <div style="color:var(--muted);font-size:0.8rem;margin-top:3px;">
+                  Temp: <strong>${r.fever_temp_c}°C</strong> • SpO2: <strong>${r.oxygen_saturation_spo2}%</strong> • HR: ${r.heart_rate_bpm}
+                </div>
+              </td>
+              <td style="font-size:0.82rem;">
+                Ensemble: <strong>${(r.ensemble_prob * 100).toFixed(1)}%</strong><br/>
+                <span style="color:var(--muted);">LR ${(r.lr_prob * 100).toFixed(0)}% | RF ${(r.rf_prob * 100).toFixed(0)}% | LSTM ${(r.lstm_prob * 100).toFixed(0)}%</span>
+              </td>
+              <td>
+                ${tierPill(r.risk_tier)}<br/>
+                <span style="font-size:0.76rem;color:var(--muted);display:inline-block;margin-top:4px;">${r.admin_status}</span>
+              </td>
+              <td>
+                <div style="display:flex;gap:6px;flex-wrap:wrap;">
+                  <button class="btn btn-secondary btn-sm" onclick="updateStatus(${r.id}, 'REVIEWED')">Review</button>
+                  <button class="btn btn-danger btn-sm" onclick="updateStatus(${r.id}, 'DISPATCHED')">Dispatch</button>
+                </div>
+              </td>
+            </tr>`;
+        })
+        .join("");
+    }
+
+    async function updateStatus(id, statusVal) {
+      const res = await fetch(`/api/admin/alerts/${id}`, {
+        method: "PATCH",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ admin_status: statusVal }),
+      });
+      if (res.ok) {
+        await refreshDashboard();
+      }
+    }
+    window.updateStatus = updateStatus;
+
+    async function refreshDashboard() {
+      const [mapRes, alertsRes] = await Promise.all([
+        fetch("/api/admin/world-map"),
+        fetch("/api/admin/alerts"),
+      ]);
+      if (mapRes.status === 401 || mapRes.status === 403) {
+        window.location.href = "/";
+        return;
+      }
+      mapState = await mapRes.json();
+      const alertsData = await alertsRes.json();
+      allAlerts = alertsData.alerts || [];
+      renderKPIs();
+      renderMap();
+      renderAlerts();
+    }
+
+    async function loadAnalytics() {
+      const res = await fetch("/api/admin/analytics");
+      if (!res.ok) return;
+      const data = await res.json();
+      const pr = data.pipeline_report || {};
+      const fm = pr.forecast_metrics || {};
+      const pm = pr.patient_identification_metrics || {};
+
+      const fcRows = Object.entries(fm)
+        .map(([k, v]) => `<tr><td>${k}</td><td>${v.mae}</td><td>${v.rmse}</td><td>${v.r2}</td></tr>`)
+        .join("");
+      const patRows = Object.entries(pm)
+        .map(([k, v]) => `<tr><td>${k}</td><td>${(v.accuracy * 100).toFixed(1)}%</td><td>${(v.f1_score * 100).toFixed(1)}%</td><td>${v.roc_auc}</td></tr>`)
+        .join("");
+
+      document.getElementById("metricsSummary").innerHTML = `
+        <div style="background:var(--surface-2);padding:14px;border-radius:10px;border:1px solid var(--border);">
+          <h3 style="font-size:1rem;margin-bottom:8px;">Time-Series Forecasting Metrics</h3>
+          <table><thead><tr><th>Model</th><th>MAE</th><th>RMSE</th><th>R²</th></tr></thead><tbody>${fcRows}</tbody></table>
+        </div>
+        <div style="background:var(--surface-2);padding:14px;border-radius:10px;border:1px solid var(--border);">
+          <h3 style="font-size:1rem;margin-bottom:8px;">Patient Identification Metrics</h3>
+          <table><thead><tr><th>Model</th><th>Accuracy</th><th>F1</th><th>ROC-AUC</th></tr></thead><tbody>${patRows}</tbody></table>
+        </div>`;
+    }
+
+    function showToast(screening) {
+      const toast = document.getElementById("liveToast");
+      const sevLabel = screening.risk_tier;
+      toast.style.borderColor =
+        sevLabel === "CRITICAL" || sevLabel === "HIGH" ? "#ef4444" : "#f59e0b";
+      toast.innerHTML = `
+        <strong>LIVE ${sevLabel} ALERT — ${screening.country}</strong><br/>
+        <span>${screening.patient_name}: "${screening.chief_problem}" (SpO2 ${screening.oxygen_saturation_spo2}%)</span>
+      `;
+      toast.classList.add("show");
+      setTimeout(() => toast.classList.remove("show"), 6500);
+    }
+
+    function connectWebSocket() {
+      const proto = window.location.protocol === "https:" ? "wss" : "ws";
+      const ws = new WebSocket(`${proto}://${window.location.host}/ws/admin`);
+      const badge = document.getElementById("wsStatus");
+
+      ws.onopen = () => {
+        badge.innerHTML = `<span class="live-dot"></span> LIVE STREAM`;
+      };
+      ws.onmessage = async (event) => {
+        const msg = JSON.parse(event.data);
+        if (msg.type === "new_screening" && msg.screening) {
+          showToast(msg.screening);
+        }
+        await refreshDashboard();
+      };
+      ws.onclose = () => {
+        badge.innerHTML = `<span class="live-dot" style="background:#f59e0b;box-shadow:none;"></span> RECONNECTING...`;
+        setTimeout(connectWebSocket, 3000);
+      };
+    }
+
+    // Event bindings
+    document.querySelectorAll(".view-switch").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".view-switch").forEach((b) => {
+          b.className = "btn btn-secondary btn-sm view-switch";
+        });
+        btn.className = "btn btn-primary btn-sm view-switch";
+        const v = btn.dataset.view;
+        document.getElementById("surveillanceView").style.display = v === "surveillance" ? "block" : "none";
+        document.getElementById("analyticsView").style.display = v === "analytics" ? "block" : "none";
+      });
+    });
+
+    document.querySelectorAll(".map-filter").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeMapFilter = btn.dataset.filter;
+        renderMap();
+      });
+    });
+
+    document.querySelectorAll(".alert-filter").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        activeAlertFilter = btn.dataset.sev;
+        renderAlerts();
+      });
+    });
+
+    document.getElementById("zoomInBtn").addEventListener("click", () => {
+      zoomScale = Math.min(4.0, zoomScale * 1.25);
+      applyViewportTransform();
+    });
+    document.getElementById("zoomOutBtn").addEventListener("click", () => {
+      zoomScale = Math.max(1.0, zoomScale / 1.25);
+      if (zoomScale === 1.0) { panX = 0; panY = 0; }
+      applyViewportTransform();
+    });
+    document.getElementById("zoomResetBtn").addEventListener("click", () => {
+      zoomScale = 1.0; panX = 0; panY = 0; selectedIso = null;
+      renderMap(); renderAlerts();
+    });
+
+    const svgEl = document.getElementById("worldSvg");
+    svgEl.addEventListener("mousedown", (e) => {
+      isDragging = true;
+      dragStart = { x: e.clientX - panX, y: e.clientY - panY };
+    });
+    window.addEventListener("mousemove", (e) => {
+      if (!isDragging) return;
+      panX = e.clientX - dragStart.x;
+      panY = e.clientY - dragStart.y;
+      applyViewportTransform();
+    });
+    window.addEventListener("mouseup", () => { isDragging = false; });
+
+    document.getElementById("refreshBtn").addEventListener("click", refreshDashboard);
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/";
+    });
+
+    async function bootAdmin() {
+      const meRes = await fetch("/api/auth/me");
+      if (!meRes.ok) { window.location.href = "/"; return; }
+      const { user } = await meRes.json();
+      if (user.role !== "admin") { window.location.href = "/patient"; return; }
+
+      document.getElementById("adminSubtitle").textContent =
+        `Administrator: ${user.full_name} (${user.email})`;
+
+      const geoRes = await fetch("/api/admin/geojson");
+      if (geoRes.ok) {
+        const geo = await geoRes.json();
+        geoFeatures = geo.features || [];
+      }
+
+      await refreshDashboard();
+      await loadAnalytics();
+      connectWebSocket();
+    }
+
+    bootAdmin();
+  </script>
+</body>
+</html>

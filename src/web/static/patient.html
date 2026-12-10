@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COVID-19 Tracer — Patient Health &amp; Symptom Screening</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">C19</div>
+      <div>
+        <div>Patient Screening Portal</div>
+        <div id="patientSubtitle" style="font-size: 0.76rem; color: var(--muted);">Loading profile...</div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span id="userCountryPill" class="pill pill-low">Location: --</span>
+      <button id="logoutBtn" class="btn btn-secondary btn-sm">Sign Out</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <div style="display: grid; grid-template-columns: 1.15fr 0.95fr; gap: 22px; align-items: start;">
+      <!-- Left: Questionnaire -->
+      <section class="card">
+        <h2 style="font-size: 1.3rem; margin-bottom: 4px;">COVID-19 Clinical Questionnaire</h2>
+        <p style="color: var(--muted); font-size: 0.88rem; margin-bottom: 16px;">
+          Answer the questions below about your current health problem and symptoms. Our ML models
+          (Linear Regression, Random Forest, and LSTM) evaluate your risk and recommend precautions.
+        </p>
+
+        <div id="screenAlert" class="alert-box"></div>
+
+        <form id="screenForm" style="display: grid; gap: 16px;">
+          <div class="field">
+            <label>1. What is your main problem / chief complaint? *</label>
+            <textarea
+              id="chiefProblem"
+              rows="2"
+              required
+              placeholder="Describe what you are experiencing (e.g., high fever, dry cough, difficulty breathing since yesterday)"
+            ></textarea>
+            <div style="display: flex; gap: 6px; flex-wrap: wrap; margin-top: 4px;">
+              <button type="button" class="btn btn-secondary btn-sm quick-problem">High fever &amp; shortness of breath</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-problem">Persistent dry cough &amp; loss of taste</button>
+              <button type="button" class="btn btn-secondary btn-sm quick-problem">Mild sore throat &amp; exposure check</button>
+            </div>
+          </div>
+
+          <div>
+            <label style="display: block; font-size: 0.84rem; color: var(--muted); font-weight: 600; margin-bottom: 8px;">
+              2. Which symptoms are you experiencing?
+            </label>
+            <div class="symptom-grid">
+              <label class="symptom-chip"><input type="checkbox" id="symCough" /> Dry Cough</label>
+              <label class="symptom-chip"><input type="checkbox" id="symFatigue" /> Fatigue / Weakness</label>
+              <label class="symptom-chip"><input type="checkbox" id="symSob" /> Shortness of Breath</label>
+              <label class="symptom-chip"><input type="checkbox" id="symTaste" /> Loss of Taste / Smell</label>
+              <label class="symptom-chip"><input type="checkbox" id="symThroat" /> Sore Throat</label>
+              <label class="symptom-chip"><input type="checkbox" id="symHeadache" /> Headache</label>
+              <label class="symptom-chip"><input type="checkbox" id="symNose" /> Running Nose</label>
+              <label class="symptom-chip"><input type="checkbox" id="symGastro" /> Gastrointestinal</label>
+              <label class="symptom-chip"><input type="checkbox" id="symExposure" /> Recent COVID Exposure</label>
+            </div>
+          </div>
+
+          <div class="form-grid">
+            <div class="field">
+              <label>3. Body Temperature (°C)</label>
+              <input type="number" step="0.1" id="feverTemp" value="37.4" min="34.0" max="43.0" required />
+            </div>
+            <div class="field">
+              <label>4. Oxygen Saturation SpO2 (%)</label>
+              <input type="number" step="0.1" id="spo2Val" value="97.0" min="60.0" max="100.0" required />
+            </div>
+            <div class="field">
+              <label>5. Heart Rate (bpm)</label>
+              <input type="number" id="hrVal" value="82" min="40" max="200" required />
+            </div>
+            <div class="field">
+              <label>6. Days Since Symptom Onset</label>
+              <input type="number" id="daysOnset" value="2" min="0" max="60" required />
+            </div>
+            <div class="field">
+              <label>Country</label>
+              <select id="screenCountry" required></select>
+            </div>
+            <div class="field">
+              <label>City</label>
+              <input type="text" id="screenCity" placeholder="Your city" />
+            </div>
+          </div>
+
+          <div class="field">
+            <label>Additional Notes (Optional)</label>
+            <input type="text" id="symptomNotes" placeholder="Medication taken, underlying conditions, travel history..." />
+          </div>
+
+          <button type="submit" class="btn btn-primary" style="padding: 12px;">
+            Analyze Symptoms &amp; Get Precautions
+          </button>
+        </form>
+      </section>
+
+      <!-- Right: Live ML Diagnosis & Precautions -->
+      <section class="card" id="resultCard">
+        <h2 style="font-size: 1.2rem; margin-bottom: 8px;">ML Screening &amp; Recommended Precautions</h2>
+        <div id="resultEmpty" style="color: var(--muted); font-size: 0.92rem; padding: 24px 0;">
+          Submit the questionnaire on the left to see your real-time predictions from
+          <strong>Linear Regression</strong>, <strong>Random Forest</strong>, and
+          <strong>LSTM</strong>, along with tailored clinical precautions.
+        </div>
+
+        <div id="resultBody" style="display: none; flex-direction: column; gap: 14px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 10px;">
+            <div>
+              <div style="font-size: 0.8rem; color: var(--muted);">PREDICTED RISK TIER</div>
+              <div id="resRiskBadge" style="margin-top: 4px;"></div>
+            </div>
+            <div style="text-align: right;">
+              <div style="font-size: 0.8rem; color: var(--muted);">ENSEMBLE COVID PROBABILITY</div>
+              <div id="resEnsemblePct" style="font-size: 1.7rem; font-weight: 800;">--</div>
+            </div>
+          </div>
+
+          <div id="severeNotice" class="alert-box alert-error" style="margin-bottom: 0;">
+            <strong>Severe Condition Escalated:</strong> Your screening indicates High/Critical risk and has been forwarded live to the Medical Admin Command Center.
+          </div>
+
+          <div style="background: var(--surface-2); padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
+            <div style="font-size: 0.82rem; font-weight: 700; color: var(--muted); margin-bottom: 10px;">
+              MODEL BREAKDOWN (LINEAR REGRESSION • RANDOM FOREST • LSTM)
+            </div>
+            <div id="modelBars" style="display: grid; gap: 10px;"></div>
+          </div>
+
+          <div style="background: #0c1425; padding: 14px; border-radius: 10px; border: 1px solid var(--border);">
+            <div style="font-size: 0.86rem; font-weight: 700; margin-bottom: 8px; color: var(--primary);">
+              Recommended Precautions &amp; Next Steps
+            </div>
+            <ul id="precautionsList" style="padding-left: 18px; display: grid; gap: 6px; font-size: 0.9rem;"></ul>
+          </div>
+        </div>
+      </section>
+    </div>
+
+    <!-- Screening History -->
+    <section class="card" style="margin-top: 22px;">
+      <h2 style="font-size: 1.15rem; margin-bottom: 12px;">My Previous Screenings</h2>
+      <div class="table-wrap">
+        <table>
+          <thead>
+            <tr>
+              <th>Submitted</th>
+              <th>Problem / Chief Complaint</th>
+              <th>Vitals</th>
+              <th>Ensemble Risk</th>
+              <th>Risk Tier</th>
+              <th>Admin Triage</th>
+            </tr>
+          </thead>
+          <tbody id="historyBody">
+            <tr><td colspan="6" style="color: var(--muted);">Loading history...</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+  </main>
+
+  <script>
+    let currentUser = null;
+
+    function tierPill(tier) {
+      const cls =
+        tier === "CRITICAL" ? "pill-critical" :
+        tier === "HIGH" ? "pill-high" :
+        tier === "MODERATE" ? "pill-moderate" : "pill-low";
+      return `<span class="pill ${cls}">${tier}</span>`;
+    }
+
+    document.querySelectorAll(".symptom-chip input").forEach((cb) => {
+      cb.addEventListener("change", () => {
+        cb.closest(".symptom-chip").classList.toggle("checked", cb.checked);
+      });
+    });
+
+    document.querySelectorAll(".quick-problem").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.getElementById("chiefProblem").value = btn.textContent.trim();
+      });
+    });
+
+    async function initPage() {
+      const [meRes, cRes] = await Promise.all([fetch("/api/auth/me"), fetch("/api/countries")]);
+      if (!meRes.ok) {
+        window.location.href = "/";
+        return;
+      }
+      const meData = await meRes.json();
+      const cData = await cRes.json();
+      currentUser = meData.user;
+
+      document.getElementById("patientSubtitle").textContent =
+        `Signed in as ${currentUser.full_name} (${currentUser.email})`;
+      document.getElementById("userCountryPill").textContent =
+        `Location: ${currentUser.country}`;
+      document.getElementById("screenCity").value = currentUser.city || "";
+
+      const select = document.getElementById("screenCountry");
+      select.innerHTML = cData.countries
+        .map(
+          (c) =>
+            `<option value="${c.name}" ${c.name === currentUser.country ? "selected" : ""}>${c.name}</option>`
+        )
+        .join("");
+
+      loadHistory();
+    }
+
+    async function loadHistory() {
+      const res = await fetch("/api/patient/history");
+      if (!res.ok) return;
+      const { screenings } = await res.json();
+      const body = document.getElementById("historyBody");
+      if (!screenings.length) {
+        body.innerHTML = `<tr><td colspan="6" style="color: var(--muted);">No screenings submitted yet.</td></tr>`;
+        return;
+      }
+      body.innerHTML = screenings
+        .map(
+          (s) => `
+          <tr>
+            <td>${new Date(s.created_at).toLocaleString()}</td>
+            <td><strong>${s.chief_problem}</strong><br><span style="color:var(--muted);font-size:0.8rem;">${s.city ? s.city + ", " : ""}${s.country}</span></td>
+            <td>Temp ${s.fever_temp_c}°C • SpO2 ${s.oxygen_saturation_spo2}% • HR ${s.heart_rate_bpm}</td>
+            <td><strong>${(s.ensemble_prob * 100).toFixed(1)}%</strong></td>
+            <td>${tierPill(s.risk_tier)}</td>
+            <td><span class="pill pill-low">${s.admin_status}</span></td>
+          </tr>`
+        )
+        .join("");
+    }
+
+    function renderResult(s) {
+      document.getElementById("resultEmpty").style.display = "none";
+      const body = document.getElementById("resultBody");
+      body.style.display = "flex";
+
+      document.getElementById("resRiskBadge").innerHTML = tierPill(s.risk_tier);
+      document.getElementById("resEnsemblePct").textContent = `${(s.ensemble_prob * 100).toFixed(1)}%`;
+
+      const severeBox = document.getElementById("severeNotice");
+      severeBox.className = s.is_severe_alert ? "alert-box alert-error show" : "alert-box";
+
+      const models = [
+        ["Linear Regression", s.lr_prob],
+        ["Random Forest", s.rf_prob],
+        ["LSTM (5-Day Sequence)", s.lstm_prob],
+      ];
+      document.getElementById("modelBars").innerHTML = models
+        .map(
+          ([label, prob]) => `
+          <div>
+            <div style="display:flex;justify-content:space-between;font-size:0.84rem;">
+              <span>${label}</span>
+              <strong>${(prob * 100).toFixed(1)}%</strong>
+            </div>
+            <div class="prob-bar-bg">
+              <div class="prob-bar-fill" style="width:${Math.round(prob * 100)}%"></div>
+            </div>
+          </div>`
+        )
+        .join("");
+
+      document.getElementById("precautionsList").innerHTML = s.precautions
+        .map((p) => `<li>${p}</li>`)
+        .join("");
+    }
+
+    document.getElementById("screenForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      const alertBox = document.getElementById("screenAlert");
+      alertBox.className = "alert-box";
+
+      const payload = {
+        chief_problem: document.getElementById("chiefProblem").value,
+        country: document.getElementById("screenCountry").value,
+        city: document.getElementById("screenCity").value,
+        fever_temp_c: Number(document.getElementById("feverTemp").value),
+        oxygen_saturation_spo2: Number(document.getElementById("spo2Val").value),
+        heart_rate_bpm: Number(document.getElementById("hrVal").value),
+        days_since_onset: Number(document.getElementById("daysOnset").value),
+        prior_exposure: document.getElementById("symExposure").checked ? 1 : 0,
+        cough: document.getElementById("symCough").checked ? 1 : 0,
+        fatigue: document.getElementById("symFatigue").checked ? 1 : 0,
+        shortness_of_breath: document.getElementById("symSob").checked ? 1 : 0,
+        loss_of_taste_smell: document.getElementById("symTaste").checked ? 1 : 0,
+        sore_throat: document.getElementById("symThroat").checked ? 1 : 0,
+        headache: document.getElementById("symHeadache").checked ? 1 : 0,
+        running_nose: document.getElementById("symNose").checked ? 1 : 0,
+        gastrointestinal: document.getElementById("symGastro").checked ? 1 : 0,
+        symptom_notes: document.getElementById("symptomNotes").value,
+      };
+
+      const res = await fetch("/api/patient/screen", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify(payload),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        alertBox.className = "alert-box alert-error show";
+        alertBox.textContent = data.detail || "Could not submit screening.";
+        return;
+      }
+
+      renderResult(data.screening);
+      loadHistory();
+    });
+
+    document.getElementById("logoutBtn").addEventListener("click", async () => {
+      await fetch("/api/auth/logout", { method: "POST" });
+      window.location.href = "/";
+    });
+
+    initPage();
+  </script>
+</body>
+</html>

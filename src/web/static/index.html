@@ -1,0 +1,283 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>COVID-19 Tracer — Sign In & Patient Registration</title>
+  <link rel="stylesheet" href="/static/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand">
+      <div class="brand-badge">C19</div>
+      <div>
+        <div>COVID-19 Tracer</div>
+        <div style="font-size: 0.74rem; color: var(--muted); font-weight: 500;">
+          ML Epidemiology, Patient Screening &amp; Live Global Surveillance
+        </div>
+      </div>
+    </div>
+    <div class="topbar-right">
+      <span class="pill pill-low">Linear Regression • Random Forest • LSTM</span>
+    </div>
+  </header>
+
+  <main class="auth-wrapper">
+    <!-- Left Overview Card -->
+    <section class="card" style="display: flex; flex-direction: column; gap: 16px;">
+      <span class="pill pill-low" style="width: fit-content;">2024–2025 Live Surveillance Platform</span>
+      <h1 style="font-size: 1.75rem; line-height: 1.25;">
+        Early Patient Screening &amp; Real-Time Outbreak Monitoring
+      </h1>
+      <p style="color: var(--muted); font-size: 0.95rem;">
+        Patients sign up to report their current health problem, vitals, and clinical symptoms.
+        Our trained <strong>Linear Regression</strong>, <strong>Random Forest</strong>, and
+        <strong>LSTM</strong> ensemble evaluates COVID-19 probability and recommends tailored precautions.
+      </p>
+
+      <div style="display: grid; gap: 10px; margin-top: 4px;">
+        <div style="background: var(--surface-2); padding: 12px; border-radius: 9px; border: 1px solid var(--border);">
+          <strong>1. Patient Intake &amp; Precaution Advisor</strong>
+          <div style="color: var(--muted); font-size: 0.85rem;">
+            Report your chief problem, fever, SpO2, and symptoms for instant risk tiering and medical precautions.
+          </div>
+        </div>
+        <div style="background: var(--surface-2); padding: 12px; border-radius: 9px; border: 1px solid var(--border);">
+          <strong>2. Automatic Severe Alert Escalation</strong>
+          <div style="color: var(--muted); font-size: 0.85rem;">
+            High &amp; Critical screenings stream live to the restricted Medical Admin World Map with
+            <span style="color: #fca5a5; font-weight: 700;">Red</span> and
+            <span style="color: #fcd34d; font-weight: 700;">Yellow</span> severity highlights.
+          </div>
+        </div>
+        <div style="background: var(--surface-2); padding: 12px; border-radius: 9px; border: 1px solid var(--border);">
+          <strong>3. Restricted Administrator Access</strong>
+          <div style="color: var(--muted); font-size: 0.85rem;">
+            Public registration creates Patient accounts only. Admin Command Center access is strictly role-protected.
+          </div>
+        </div>
+      </div>
+
+      <div style="border-top: 1px solid var(--border); padding-top: 12px; font-size: 0.84rem; color: var(--muted);">
+        Demo Patient Account: <code>demo.patient@covidtracer.local</code> / <code>Patient@2025!</code>
+        <button type="button" id="fillDemoPatient" class="btn btn-secondary btn-sm" style="margin-left: 8px;">
+          Fill Demo Patient
+        </button>
+      </div>
+    </section>
+
+    <!-- Right Auth Card -->
+    <section class="card">
+      <div class="tabs">
+        <button class="tab-btn active" data-tab="login">Patient Login</button>
+        <button class="tab-btn" data-tab="signup">Patient Sign Up</button>
+        <button class="tab-btn admin-tab" data-tab="admin">Admin Portal 🔒</button>
+      </div>
+
+      <div id="authAlert" class="alert-box"></div>
+
+      <!-- Patient Login Form -->
+      <form id="loginForm" class="auth-panel">
+        <h2 style="font-size: 1.2rem; margin-bottom: 12px;">Sign in to Patient Portal</h2>
+        <div class="form-grid">
+          <div class="field full">
+            <label>Email Address</label>
+            <input type="email" id="loginEmail" required placeholder="patient@example.com" />
+          </div>
+          <div class="field full">
+            <label>Password</label>
+            <input type="password" id="loginPassword" required placeholder="Enter your password" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px;">
+          Sign In as Patient
+        </button>
+      </form>
+
+      <!-- Patient Sign Up Form -->
+      <form id="signupForm" class="auth-panel" style="display: none;">
+        <h2 style="font-size: 1.2rem; margin-bottom: 6px;">Create Patient Account</h2>
+        <p style="font-size: 0.82rem; color: var(--muted); margin-bottom: 12px;">
+          Public sign-up creates a Patient account for symptom screening and precautions.
+        </p>
+        <div class="form-grid">
+          <div class="field full">
+            <label>Full Name</label>
+            <input type="text" id="suName" required placeholder="e.g. Priya Sharma" />
+          </div>
+          <div class="field">
+            <label>Email</label>
+            <input type="email" id="suEmail" required placeholder="you@example.com" />
+          </div>
+          <div class="field">
+            <label>Password (min 6 chars)</label>
+            <input type="password" id="suPassword" required minlength="6" placeholder="Create password" />
+          </div>
+          <div class="field">
+            <label>Age</label>
+            <input type="number" id="suAge" min="1" max="110" value="32" required />
+          </div>
+          <div class="field">
+            <label>Gender</label>
+            <select id="suGender">
+              <option value="Male">Male</option>
+              <option value="Female">Female</option>
+              <option value="Other">Other</option>
+            </select>
+          </div>
+          <div class="field">
+            <label>Country</label>
+            <select id="suCountry" required></select>
+          </div>
+          <div class="field">
+            <label>City</label>
+            <input type="text" id="suCity" placeholder="e.g. Mumbai" />
+          </div>
+          <div class="field">
+            <label>COVID Vaccine Doses</label>
+            <input type="number" id="suVax" min="0" max="6" value="2" />
+          </div>
+          <div class="field">
+            <label>Chronic Conditions Count</label>
+            <input type="number" id="suComorb" min="0" max="6" value="0" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px;">
+          Register &amp; Start Health Questionnaire
+        </button>
+      </form>
+
+      <!-- Restricted Admin Login Form -->
+      <form id="adminForm" class="auth-panel" style="display: none;">
+        <div class="alert-box alert-warn show" style="margin-bottom: 14px;">
+          <strong>Restricted Administrator Portal</strong><br />
+          Public sign-up is disabled. Only provisioned administrator accounts can access the Live World Map &amp; Severe Alerts Command Center.
+        </div>
+        <div class="form-grid">
+          <div class="field full">
+            <label>Administrator Email</label>
+            <input type="email" id="adminEmail" required placeholder="admin@covidtracer.local" />
+          </div>
+          <div class="field full">
+            <label>Administrator Password</label>
+            <input type="password" id="adminPassword" required placeholder="Enter admin password" />
+          </div>
+        </div>
+        <button type="submit" class="btn btn-primary" style="width: 100%; margin-top: 16px; background: linear-gradient(135deg, #7c3aed, #4f46e5);">
+          Authenticate to Admin Command Center
+        </button>
+      </form>
+    </section>
+  </main>
+
+  <script>
+    const alertBox = document.getElementById("authAlert");
+    const panels = {
+      login: document.getElementById("loginForm"),
+      signup: document.getElementById("signupForm"),
+      admin: document.getElementById("adminForm"),
+    };
+
+    function showAlert(msg, type = "alert-error") {
+      alertBox.className = `alert-box show ${type}`;
+      alertBox.textContent = msg;
+    }
+    function clearAlert() {
+      alertBox.className = "alert-box";
+      alertBox.textContent = "";
+    }
+
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        clearAlert();
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        btn.classList.add("active");
+        const target = btn.dataset.tab;
+        Object.entries(panels).forEach(([k, el]) => {
+          el.style.display = k === target ? "block" : "none";
+        });
+      });
+    });
+
+    document.getElementById("fillDemoPatient").addEventListener("click", () => {
+      document.querySelector('[data-tab="login"]').click();
+      document.getElementById("loginEmail").value = "demo.patient@covidtracer.local";
+      document.getElementById("loginPassword").value = "Patient@2025!";
+    });
+
+    async function loadCountries() {
+      const res = await fetch("/api/countries");
+      const data = await res.json();
+      const select = document.getElementById("suCountry");
+      select.innerHTML = data.countries
+        .map((c) => `<option value="${c.name}" ${c.name === "India" ? "selected" : ""}>${c.name}</option>`)
+        .join("");
+    }
+    loadCountries();
+
+    document.getElementById("loginForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const res = await fetch("/api/auth/login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("loginEmail").value,
+          password: document.getElementById("loginPassword").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Login failed.");
+        return;
+      }
+      window.location.href = data.redirect;
+    });
+
+    document.getElementById("signupForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const res = await fetch("/api/auth/signup", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          full_name: document.getElementById("suName").value,
+          email: document.getElementById("suEmail").value,
+          password: document.getElementById("suPassword").value,
+          age: Number(document.getElementById("suAge").value),
+          gender: document.getElementById("suGender").value,
+          country: document.getElementById("suCountry").value,
+          city: document.getElementById("suCity").value,
+          vaccination_doses: Number(document.getElementById("suVax").value),
+          comorbidity_count: Number(document.getElementById("suComorb").value),
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Sign up failed.");
+        return;
+      }
+      window.location.href = data.redirect;
+    });
+
+    document.getElementById("adminForm").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      clearAlert();
+      const res = await fetch("/api/auth/admin-login", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          email: document.getElementById("adminEmail").value,
+          password: document.getElementById("adminPassword").value,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) {
+        showAlert(data.detail || "Administrator authentication failed.");
+        return;
+      }
+      window.location.href = data.redirect;
+    });
+  </script>
+</body>
+</html>

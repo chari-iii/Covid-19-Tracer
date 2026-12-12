@@ -3,8 +3,8 @@
 import pytest
 from fastapi.testclient import TestClient
 
-from src.web import database as db_mod
-from src.web.app import app
+from app import database as db_mod
+from app.main import app
 
 
 @pytest.fixture()
@@ -12,7 +12,7 @@ def isolated_client(tmp_path, monkeypatch):
     test_db = tmp_path / "test_covid_tracer.db"
     secret_file = tmp_path / ".session_secret"
     monkeypatch.setattr(db_mod, "DATABASE_PATH", test_db)
-    monkeypatch.setattr("src.web.auth.SECRET_FILE", secret_file)
+    monkeypatch.setattr("app.auth.SECRET_FILE", secret_file)
 
     # Wrap database functions so default db_path resolves to test_db
     orig_connect = db_mod._connect

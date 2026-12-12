@@ -1,0 +1,135 @@
+{
+  "country": "Global",
+  "forecast_metrics": {
+    "Linear Regression": {
+      "mae": 489.97,
+      "rmse": 608.81,
+      "mape_pct": 3.91,
+      "r2": 0.9785
+    },
+    "Random Forest": {
+      "mae": 1124.7,
+      "rmse": 1373.31,
+      "mape_pct": 10.58,
+      "r2": 0.8908
+    },
+    "LSTM": {
+      "mae": 643.36,
+      "rmse": 759.2,
+      "mape_pct": 5.34,
+      "r2": 0.9666
+    }
+  },
+  "patient_identification_metrics": {
+    "Linear Regression": {
+      "accuracy": 0.994,
+      "precision": 0.994,
+      "recall": 0.988,
+      "f1_score": 0.991,
+      "roc_auc": 0.999,
+      "confusion_matrix": [
+        [
+          332,
+          1
+        ],
+        [
+          2,
+          165
+        ]
+      ]
+    },
+    "Random Forest": {
+      "accuracy": 0.99,
+      "precision": 0.9765,
+      "recall": 0.994,
+      "f1_score": 0.9852,
+      "roc_auc": 0.9995,
+      "confusion_matrix": [
+        [
+          329,
+          4
+        ],
+        [
+          1,
+          166
+        ]
+      ]
+    },
+    "LSTM": {
+      "accuracy": 0.886,
+      "precision": 0.8618,
+      "recall": 0.7844,
+      "f1_score": 0.8213,
+      "roc_auc": 0.9671,
+      "confusion_matrix": [
+        [
+          312,
+          21
+        ],
+        [
+          36,
+          131
+        ]
+      ]
+    },
+    "Ensemble": {
+      "accuracy": 0.988,
+      "precision": 0.9939,
+      "recall": 0.9701,
+      "f1_score": 0.9818,
+      "roc_auc": 0.9995,
+      "confusion_matrix": [
+        [
+          332,
+          1
+        ],
+        [
+          5,
+          162
+        ]
+      ]
+    }
+  },
+  "top_patient_features": [
+    {
+      "feature": "symptom_trend_slope",
+      "importance": 0.2295
+    },
+    {
+      "feature": "symptom_count",
+      "importance": 0.1872
+    },
+    {
+      "feature": "oxygen_saturation_spo2",
+      "importance": 0.1852
+    },
+    {
+      "feature": "hypoxia_flag",
+      "importance": 0.1059
+    },
+    {
+      "feature": "loss_of_taste_smell",
+      "importance": 0.093
+    },
+    {
+      "feature": "heart_rate_bpm",
+      "importance": 0.0823
+    },
+    {
+      "feature": "cough",
+      "importance": 0.0267
+    },
+    {
+      "feature": "fatigue",
+      "importance": 0.0262
+    },
+    {
+      "feature": "fever_severity",
+      "importance": 0.0162
+    },
+    {
+      "feature": "fever_temp_c",
+      "importance": 0.0158
+    }
+  ]
+}

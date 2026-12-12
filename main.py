@@ -209,7 +209,7 @@ def main() -> None:
     if args.web:
         import uvicorn
 
-        uvicorn.run("src.web.app:app", host=args.host, port=args.port, reload=False)
+        uvicorn.run("app.main:app", host=args.host, port=args.port, reload=False)
         return
 
     if args.screen_patient:

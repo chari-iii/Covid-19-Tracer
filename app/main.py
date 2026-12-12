@@ -28,7 +28,7 @@ from src.data_cleaner import clean_world_baseline
 from src.data_collector import download_real_public_datasets
 from src.models.patient_classifier import PatientIdentifier
 from src.precautions import assess_risk_and_precautions
-from src.web.auth import (
+from app.auth import (
     SESSION_COOKIE_NAME,
     create_session_token,
     get_current_session,
@@ -38,8 +38,8 @@ from src.web.auth import (
     verify_password,
     verify_session_token,
 )
-from src.web.countries import load_country_directory, resolve_country
-from src.web.database import (
+from app.countries import load_country_directory, resolve_country
+from app.database import (
     create_user,
     get_user_by_email,
     get_user_by_id,
@@ -600,3 +600,9 @@ async def admin_websocket(ws: WebSocket):
         ws_hub.disconnect(ws)
     except Exception:
         ws_hub.disconnect(ws)
+
+
+if __name__ == "__main__":
+    import uvicorn
+
+    uvicorn.run("app.main:app", host="127.0.0.1", port=8000, reload=False)

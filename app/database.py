@@ -10,7 +10,7 @@ from pathlib import Path
 from typing import Any, Dict, List, Optional
 
 from src.config import DATABASE_PATH
-from src.web.auth import hash_password
+from app.auth import hash_password
 
 
 def _connect(db_path: Path = DATABASE_PATH) -> sqlite3.Connection:

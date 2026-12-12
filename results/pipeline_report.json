@@ -220,10 +220,10 @@
     }
   ],
   "generated_figures": [
-    "D:\\Covid-19 Tracer\\outputs\\figures\\01_covid_trends_overview.png",
-    "D:\\Covid-19 Tracer\\outputs\\figures\\02_country_comparison_and_correlations.png",
-    "D:\\Covid-19 Tracer\\outputs\\figures\\03_ml_forecasting_comparison.png",
-    "D:\\Covid-19 Tracer\\outputs\\figures\\04_patient_identification_and_precautions.png"
+    "D:\\Covid-19 Tracer\\results\\01_covid_trends_overview.png",
+    "D:\\Covid-19 Tracer\\results\\02_country_comparison_and_correlations.png",
+    "D:\\Covid-19 Tracer\\results\\03_ml_forecasting_comparison.png",
+    "D:\\Covid-19 Tracer\\results\\04_patient_identification_and_precautions.png"
   ],
   "sample_patient_screenings": [
     {

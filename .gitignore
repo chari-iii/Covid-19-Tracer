@@ -1,52 +1,27 @@
-# Python
+# Virtual environments & caches
+.venv/
+venv/
 __pycache__/
 *.py[cod]
 *$py.class
-*.so
-.Python
-build/
-develop-eggs/
-dist/
-downloads/
-eggs/
-.eggs/
-lib/
-lib64/
-parts/
-sdist/
-var/
-wheels/
-*.egg-info/
-.installed.cfg
-*.egg
-
-# Virtual environments
-.venv/
-venv/
-ENV/
-env/
-
-# Testing & coverage
 .pytest_cache/
 .coverage
 htmlcov/
 
-# Jupyter & IDEs
-.ipynb_checkpoints/
-.vscode/
-.idea/
-*.swp
-*.swo
-
-# OS files
-.DS_Store
-Thumbs.db
-
-# Large binary model checkpoints (keep sample outputs/figures and reports, or regenerate via main.py)
-outputs/models/*.joblib
-outputs/models/*.npz
-
-# Runtime local web database & signing secret
+# Model checkpoints & local runtime database/secrets
+models/*.joblib
+models/*.npz
 data/covid_tracer.db
 data/.session_secret
 
+# Environment & secrets
+.env
+.env.*
+*.pem
+*.key
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db

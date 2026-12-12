@@ -6,9 +6,13 @@ BASE_DIR = Path(__file__).resolve().parent.parent
 
 DATA_RAW_DIR = BASE_DIR / "data" / "raw"
 DATA_PROCESSED_DIR = BASE_DIR / "data" / "processed"
-OUTPUT_FIGURES_DIR = BASE_DIR / "outputs" / "figures"
-OUTPUT_MODELS_DIR = BASE_DIR / "outputs" / "models"
-OUTPUT_REPORTS_DIR = BASE_DIR / "outputs" / "reports"
+MODELS_DIR = BASE_DIR / "models"
+RESULTS_DIR = BASE_DIR / "results"
+
+# Backward-compatible aliases pointing to models/ and results/
+OUTPUT_FIGURES_DIR = RESULTS_DIR
+OUTPUT_MODELS_DIR = MODELS_DIR
+OUTPUT_REPORTS_DIR = RESULTS_DIR
 
 RAW_TIMESERIES_PATH = DATA_RAW_DIR / "covid_timeseries_raw.csv"
 RAW_PATIENTS_PATH = DATA_RAW_DIR / "covid_patients_raw.csv"
@@ -21,7 +25,7 @@ PUBLIC_SYMPTOMS_CLEAN_PATH = DATA_PROCESSED_DIR / "public_covid_symptoms_cleaned
 WORLD_MAP_BASELINE_PATH = DATA_PROCESSED_DIR / "world_map_baseline.csv"
 
 DATABASE_PATH = BASE_DIR / "data" / "covid_tracer.db"
-WEB_STATIC_DIR = BASE_DIR / "src" / "web" / "static"
+WEB_STATIC_DIR = BASE_DIR / "app" / "static"
 WORLD_GEOJSON_PATH = WEB_STATIC_DIR / "world.geojson"
 
 RANDOM_SEED = 42
@@ -72,13 +76,12 @@ PATIENT_SEQUENCE_FEATURES = [
 
 
 def ensure_directories() -> None:
-    """Create required project data and output directories if they do not exist."""
+    """Create required project data, models, results, and web static directories."""
     for directory in (
         DATA_RAW_DIR,
         DATA_PROCESSED_DIR,
-        OUTPUT_FIGURES_DIR,
-        OUTPUT_MODELS_DIR,
-        OUTPUT_REPORTS_DIR,
+        MODELS_DIR,
+        RESULTS_DIR,
         WEB_STATIC_DIR,
     ):
         directory.mkdir(parents=True, exist_ok=True)

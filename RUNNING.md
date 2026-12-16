@@ -46,6 +46,8 @@ Outputs `results/01_covid_trends_overview.png`, `results/02_country_comparison_a
 
 ## 5. Phase 4 — Run the Live Surveillance Web App (One Command)
 
+Requires **MongoDB** running locally (`mongodb://127.0.0.1:27017`, database `covid_tracer`, configurable via `MONGODB_URI` and `MONGODB_DB_NAME` environment variables):
+
 ```powershell
 python -m app.main
 ```

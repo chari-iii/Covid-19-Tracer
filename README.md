@@ -98,7 +98,7 @@ python -m app.main
 ├── app/
 │   ├── main.py                # FastAPI + WebSocket server (`python -m app.main`)
 │   ├── auth.py                # PBKDF2 password hashing, HMAC session cookies & RBAC
-│   ├── database.py            # SQLite persistence for users, screenings & live triage
+│   ├── database.py            # MongoDB persistence (pymongo) for users, screenings & triage
 │   ├── countries.py           # Country ISO-3 & centroid resolver from world.geojson
 │   └── static/                # Login/Signup, Patient Portal, Admin Live Map & Leaflet assets
 ├── data/

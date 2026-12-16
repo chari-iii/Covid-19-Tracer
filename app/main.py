@@ -4,7 +4,6 @@ from __future__ import annotations
 
 import json
 import logging
-import sqlite3
 from contextlib import asynccontextmanager
 from typing import Any, Dict, List, Optional, Set
 
@@ -40,6 +39,7 @@ from app.auth import (
 )
 from app.countries import load_country_directory, resolve_country
 from app.database import (
+    DuplicateEmailError,
     create_user,
     get_user_by_email,
     get_user_by_id,
@@ -232,7 +232,7 @@ async def api_patient_signup(payload: SignupRequest):
             vaccination_doses=payload.vaccination_doses,
             comorbidity_count=payload.comorbidity_count,
         )
-    except sqlite3.IntegrityError:
+    except DuplicateEmailError:
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT,
             detail="An account with this email already exists.",
@@ -263,7 +263,7 @@ def api_admin_register(payload: AdminRegisterRequest):
             country=payload.country,
             city=payload.city,
         )
-    except sqlite3.IntegrityError:
+    except DuplicateEmailError:
         raise HTTPException(status_code=409, detail="Email already registered.")
 
     resp = JSONResponse({"user": user, "redirect": "/admin"}, status_code=201)

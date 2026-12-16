@@ -1,5 +1,7 @@
 """Tests for authentication, role protection, patient intake, and Admin live world map."""
 
+import uuid
+
 import pytest
 from fastapi.testclient import TestClient
 
@@ -9,19 +11,16 @@ from app.main import app
 
 @pytest.fixture()
 def isolated_client(tmp_path, monkeypatch):
-    test_db = tmp_path / "test_covid_tracer.db"
+    test_db_name = f"covid_tracer_test_{uuid.uuid4().hex[:10]}"
     secret_file = tmp_path / ".session_secret"
-    monkeypatch.setattr(db_mod, "DATABASE_PATH", test_db)
+    monkeypatch.setattr(db_mod, "MONGODB_DB_NAME", test_db_name)
     monkeypatch.setattr("app.auth.SECRET_FILE", secret_file)
 
-    # Wrap database functions so default db_path resolves to test_db
-    orig_connect = db_mod._connect
-    monkeypatch.setattr(db_mod, "_connect", lambda db_path=test_db: orig_connect(test_db))
-    orig_init = db_mod.init_db
-    monkeypatch.setattr(db_mod, "init_db", lambda db_path=test_db: orig_init(test_db))
-
-    with TestClient(app) as client:
-        yield client
+    try:
+        with TestClient(app) as client:
+            yield client
+    finally:
+        db_mod.get_client().drop_database(test_db_name)
 
 
 def test_patient_signup_enforces_patient_role_and_blocks_admin_routes(isolated_client):

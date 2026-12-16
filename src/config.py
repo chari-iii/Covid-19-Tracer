@@ -1,5 +1,6 @@
 """Centralized configuration for the COVID-19 Tracer project."""
 
+import os
 from pathlib import Path
 
 BASE_DIR = Path(__file__).resolve().parent.parent
@@ -24,7 +25,8 @@ CLEAN_PATIENTS_PATH = DATA_PROCESSED_DIR / "covid_patients_cleaned.csv"
 PUBLIC_SYMPTOMS_CLEAN_PATH = DATA_PROCESSED_DIR / "public_covid_symptoms_cleaned.csv"
 WORLD_MAP_BASELINE_PATH = DATA_PROCESSED_DIR / "world_map_baseline.csv"
 
-DATABASE_PATH = BASE_DIR / "data" / "covid_tracer.db"
+MONGODB_URI = os.environ.get("MONGODB_URI", "mongodb://127.0.0.1:27017")
+MONGODB_DB_NAME = os.environ.get("MONGODB_DB_NAME", "covid_tracer")
 WEB_STATIC_DIR = BASE_DIR / "app" / "static"
 WORLD_GEOJSON_PATH = WEB_STATIC_DIR / "world.geojson"
 

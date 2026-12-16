@@ -6,12 +6,20 @@ import os
 from datetime import datetime, timedelta, timezone
 from typing import Any, Dict, List, Optional
 
-from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument
+import pandas as pd
+from pymongo import ASCENDING, DESCENDING, MongoClient, ReturnDocument, ReplaceOne
 from pymongo.database import Database
 from pymongo.errors import DuplicateKeyError
 
 from app.auth import hash_password
-from src.config import MONGODB_DB_NAME, MONGODB_URI
+from src.config import (
+    CLEAN_PATIENTS_PATH,
+    CLEAN_TIMESERIES_PATH,
+    MONGODB_DB_NAME,
+    MONGODB_URI,
+    PUBLIC_SYMPTOMS_CLEAN_PATH,
+    WORLD_MAP_BASELINE_PATH,
+)
 
 _CLIENT_CACHE: Dict[str, MongoClient] = {}
 
@@ -538,3 +546,71 @@ def update_screening_admin_status(
     if not updated:
         return None
     return _enrich_screenings(db, [updated])[0]
+
+
+def sync_datasets_to_mongodb(
+    db_name: Optional[str] = None,
+    uri: Optional[str] = None,
+) -> Dict[str, int]:
+    """Sync cleaned COVID-19 datasets from data/processed/ into MongoDB collections."""
+    db = get_db(db_name=db_name, uri=uri)
+    synced: Dict[str, int] = {}
+
+    if WORLD_MAP_BASELINE_PATH.exists():
+        world_df = pd.read_csv(WORLD_MAP_BASELINE_PATH).fillna("")
+        col = db["world_baseline"]
+        col.create_index([("iso_code", ASCENDING)], unique=True)
+        ops = [
+            ReplaceOne({"iso_code": row["iso_code"]}, row, upsert=True)
+            for row in world_df.to_dict(orient="records")
+        ]
+        if ops:
+            col.bulk_write(ops, ordered=False)
+        synced["world_baseline"] = int(col.count_documents({}))
+
+    if CLEAN_TIMESERIES_PATH.exists():
+        ts_df = pd.read_csv(CLEAN_TIMESERIES_PATH)
+        col = db["timeseries_records"]
+        col.create_index([("country", ASCENDING), ("date", ASCENDING)], unique=True)
+        ops = [
+            ReplaceOne(
+                {"country": row["country"], "date": row["date"]}, row, upsert=True
+            )
+            for row in ts_df.to_dict(orient="records")
+        ]
+        if ops:
+            col.bulk_write(ops, ordered=False)
+        synced["timeseries_records"] = int(col.count_documents({}))
+
+    if CLEAN_PATIENTS_PATH.exists():
+        pat_df = pd.read_csv(CLEAN_PATIENTS_PATH)
+        col = db["patient_training_cohort"]
+        col.create_index([("patient_id", ASCENDING)], unique=True)
+        ops = [
+            ReplaceOne({"patient_id": row["patient_id"]}, row, upsert=True)
+            for row in pat_df.to_dict(orient="records")
+        ]
+        if ops:
+            col.bulk_write(ops, ordered=False)
+        synced["patient_training_cohort"] = int(col.count_documents({}))
+
+    if PUBLIC_SYMPTOMS_CLEAN_PATH.exists():
+        symp_df = pd.read_csv(PUBLIC_SYMPTOMS_CLEAN_PATH)
+        col = db["public_symptom_patterns"]
+        col.delete_many({})
+        records = symp_df.to_dict(orient="records")
+        if records:
+            col.insert_many(records)
+        synced["public_symptom_patterns"] = int(col.count_documents({}))
+
+    return synced
+
+
+def get_world_baseline_records() -> List[Dict[str, Any]]:
+    """Fetch world map baseline records from MongoDB (auto-syncing if empty)."""
+    db = get_db()
+    col = db["world_baseline"]
+    if col.count_documents({}) == 0 and WORLD_MAP_BASELINE_PATH.exists():
+        sync_datasets_to_mongodb()
+    docs = list(col.find({}, {"_id": 0}).sort("total_cases", DESCENDING))
+    return docs

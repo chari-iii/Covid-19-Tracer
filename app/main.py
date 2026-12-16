@@ -43,11 +43,13 @@ from app.database import (
     create_user,
     get_user_by_email,
     get_user_by_id,
+    get_world_baseline_records,
     init_db,
     insert_screening,
     list_all_screenings,
     list_patient_screenings,
     list_registered_patients,
+    sync_datasets_to_mongodb,
     update_screening_admin_status,
 )
 
@@ -96,7 +98,7 @@ def _get_identifier() -> PatientIdentifier:
 
 
 def _load_world_baseline_df() -> pd.DataFrame:
-    """Load cleaned OWID global country baseline data for the live world map."""
+    """Load cleaned OWID global country baseline data from MongoDB for the live world map."""
     if not WORLD_MAP_BASELINE_PATH.exists():
         if not OWID_WORLD_RAW_PATH.exists():
             download_real_public_datasets(force=False)
@@ -104,15 +106,18 @@ def _load_world_baseline_df() -> pd.DataFrame:
             cleaned, _ = clean_world_baseline(pd.read_csv(OWID_WORLD_RAW_PATH))
             WORLD_MAP_BASELINE_PATH.parent.mkdir(parents=True, exist_ok=True)
             cleaned.to_csv(WORLD_MAP_BASELINE_PATH, index=False)
-            return cleaned
-        return pd.DataFrame()
-    return pd.read_csv(WORLD_MAP_BASELINE_PATH)
+            sync_datasets_to_mongodb()
+    records = get_world_baseline_records()
+    if records:
+        return pd.DataFrame(records)
+    return pd.read_csv(WORLD_MAP_BASELINE_PATH) if WORLD_MAP_BASELINE_PATH.exists() else pd.DataFrame()
 
 
 @asynccontextmanager
 async def lifespan(_: FastAPI):
     ensure_directories()
     init_db()
+    sync_datasets_to_mongodb()
     _get_identifier()
     _load_world_baseline_df()
     yield

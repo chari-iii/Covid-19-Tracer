@@ -39,6 +39,15 @@ def run_prepare_data(fetch_online: bool = False, force_regenerate: bool = False)
     logger.info("Running Exploratory Data Analysis...")
     eda = run_eda(clean_ts, clean_pat, save=True)
 
+    try:
+        from app.database import init_db, sync_datasets_to_mongodb
+
+        init_db()
+        mongo_counts = sync_datasets_to_mongodb()
+        logger.info("Synced cleaned datasets to MongoDB: %s", mongo_counts)
+    except Exception as exc:
+        logger.warning("Skipping MongoDB dataset sync (%s)", exc)
+
     summary = {"cleaning_audit": audit, "eda_summary": eda}
     (RESULTS_DIR / "cleaning_audit.json").write_text(
         json.dumps(audit, indent=2), encoding="utf-8"

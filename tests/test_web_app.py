@@ -149,3 +149,10 @@ def test_severe_patient_screening_escalates_to_admin_world_map(isolated_client):
     )
     assert patch.status_code == 200
     assert patch.json()["screening"]["admin_status"] == "DISPATCHED"
+
+    # 6. Verify cleaned datasets sync into MongoDB collections idempotently
+    synced = db_mod.sync_datasets_to_mongodb()
+    assert synced["world_baseline"] > 180
+    assert synced["timeseries_records"] == 4386
+    assert synced["patient_training_cohort"] == 2500
+    assert synced["public_symptom_patterns"] == 466
